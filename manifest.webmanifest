@@ -5,7 +5,7 @@
   "description": "Simulador de investimentos com R$ 500.000 virtuais para operar ações, FIIs, cripto e renda fixa — com rede social de investidores.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "start_url": "/login.html?source=pwa",
+  "start_url": "/feed.html?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

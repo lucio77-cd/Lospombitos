@@ -18,6 +18,9 @@ if (!firebase.apps.length) {
 // Isso garante que o setup-perfil.js consiga ler 'db' e 'auth' diretamente
 window.db = firebase.firestore();
 window.auth = firebase.auth();
+
+// Mantém a sessão entre aberturas do app (padrão do navegador, explícito aqui)
+window.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (e) { console.warn('Persistência:', e); });
 // O SDK de Storage só é carregado em algumas páginas — sem este guard,
 // as demais davam TypeError ("firebase.storage is not a function").
 if (typeof firebase.storage === 'function') window.storage = firebase.storage();

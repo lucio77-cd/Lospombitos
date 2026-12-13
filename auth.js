@@ -30,6 +30,9 @@ if (!firebase.apps.length) {
 const db   = firebase.firestore();
 const auth = firebase.auth();
 
+// Mantém a sessão entre aberturas do app (padrão do navegador, explícito aqui)
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (e) { console.warn('Persistência:', e); });
+
 // ----------------------------------------------------------
 // 3. VERIFICAÇÃO DE SESSÃO ATIVA
 //    Esta checagem só controla PARA ONDE redirecionar — não é

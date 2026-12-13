@@ -14,7 +14,7 @@
 //  Ao publicar mudanças relevantes, aumente VERSAO pra renovar o cache.
 // ============================================================
 
-const VERSAO = 'pombitos-v3';
+const VERSAO = 'pombitos-v4';
 const CACHE_CASCO = `${VERSAO}-casco`;
 const CACHE_EXTERNO = `${VERSAO}-externo`;
 
