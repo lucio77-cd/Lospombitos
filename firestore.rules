@@ -51,11 +51,17 @@ service cloud.firestore {
     match /usuarios/{uid} {
       allow read: if logado();
 
-      allow create: if ehDono(uid);
+      // Criação: o dono só pode nascer com o capital inicial — senão daria
+      // pra criar o próprio doc já com saldo/patrimônio arbitrário.
+      allow create: if ehDono(uid) &&
+        request.resource.data.get('saldo_disponivel', 500000) == 500000 &&
+        request.resource.data.get('saldo_investido', 0) == 0 &&
+        request.resource.data.get('patrimonio_total', 500000) == 500000 &&
+        request.resource.data.get('rentabilidade_pct', 0) == 0;
 
       allow update: if ehDono(uid) &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['saldo_disponivel', 'patrimonio_total', 'rentabilidade_pct']);
+          .hasAny(['saldo_disponivel', 'saldo_investido', 'patrimonio_total', 'rentabilidade_pct', 'uid']);
 
       // Subcoleção de histórico do $POMB — só o dono lê/escreve
       match /pomb_historico/{docId} {
@@ -83,6 +89,32 @@ service cloud.firestore {
         request.resource.data.historico_ordens == [];
 
       allow update, delete: if false;
+
+      // Snapshots diários de valor de mercado (gravados por api/snapshot-diario.js)
+      match /historico_valor/{dia} {
+        allow read: if ehDono(uid);
+        allow write: if false;
+      }
+    }
+
+    // ── perfis_publicos/{uid} ──
+    // Vitrine que os OUTROS membros podem ler (feed "Descobrir Membros" e
+    // perfil de terceiros). Sem e-mail e sem posições. O dono edita só os
+    // campos de identidade; patrimonio_total e rentabilidade_pct só o
+    // servidor (Admin SDK) escreve.
+    match /perfis_publicos/{uid} {
+      allow read: if logado();
+
+      allow create: if ehDono(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.keys()
+          .hasOnly(['uid', 'username', 'foto_perfil', 'perfil_completo', 'data_adesao']);
+
+      allow update: if ehDono(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['username', 'foto_perfil', 'perfil_completo', 'data_adesao']);
+
+      allow delete: if false;
     }
 
     // ── ordens/{id} ──
@@ -124,8 +156,14 @@ service cloud.firestore {
       allow read: if logado();
 
       allow create: if logado() &&
+        request.resource.data.keys().hasOnly(
+          ['uid', 'username', 'foto_perfil', 'texto', 'mood', 'tipo', 'likes', 'curtido_por', 'data_post']) &&
         request.resource.data.uid == request.auth.uid &&
-        request.resource.data.tipo != 'trade';
+        request.resource.data.tipo == 'texto' &&
+        request.resource.data.likes == 0 &&
+        request.resource.data.curtido_por == [] &&
+        request.resource.data.texto is string &&
+        request.resource.data.texto.size() <= 500;
 
       // Curtir/descurtir: só pode mexer nos campos likes e curtido_por,
       // e só pode adicionar/remover o PRÓPRIO uid de curtido_por — nunca

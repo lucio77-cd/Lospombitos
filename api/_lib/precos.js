@@ -6,6 +6,15 @@
 
 const BRAPI_TOKEN = process.env.BRAPI_TOKEN || '';
 
+// Pregão da B3 (mesmo horário usado nas telas: seg–sex, 9:45–17:30, Brasília).
+// Usado quando a brapi não informa marketState.
+function pregaoAberto() {
+  const br = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+  const dia = br.getDay();
+  const min = br.getHours() * 60 + br.getMinutes();
+  return dia > 0 && dia < 6 && min >= 9 * 60 + 45 && min < 17 * 60 + 30;
+}
+
 async function precoAcaoOuFii(ticker) {
   const url = `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}` +
     `?fundamental=false${BRAPI_TOKEN ? `&token=${BRAPI_TOKEN}` : ''}`;
@@ -16,7 +25,7 @@ async function precoAcaoOuFii(ticker) {
   if (!q || !q.regularMarketPrice) return null;
   return {
     preco: q.regularMarketPrice,
-    mercado_aberto: q.marketState === 'REGULAR',
+    mercado_aberto: q.marketState ? q.marketState === 'REGULAR' : pregaoAberto(),
   };
 }
 
@@ -55,4 +64,4 @@ async function obterPrecoReal(tipo, ticker) {
   }
 }
 
-module.exports = { obterPrecoReal };
+module.exports = { obterPrecoReal, pregaoAberto };
