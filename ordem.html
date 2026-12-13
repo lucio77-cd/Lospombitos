@@ -206,7 +206,7 @@
         <label class="field-label">QUANTIDADE</label>
         <div class="qtd-row">
           <button class="btn-qtd" onclick="ajustarQtd(-1)">−</button>
-          <input type="number" class="qtd-input" id="qtd" value="1" min="1" oninput="updateResumo()">
+          <input type="number" class="qtd-input" id="qtd" value="1" min="1" step="1" inputmode="decimal" oninput="updateResumo()">
           <span class="qtd-unit" id="qtd-unit">cotas</span>
         </div>
 
@@ -317,6 +317,13 @@
 
   const R$ = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = v => (v >= 0 ? '+' : '') + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '%';
+  // Cripto aceita fração (até 8 casas); demais ativos, só inteiros.
+  function getQtd() {
+    const v = parseFloat(String(document.getElementById('qtd').value).replace(',', '.'));
+    if (!Number.isFinite(v) || v <= 0) return TIPO === 'cripto' ? 0 : 1;
+    return TIPO === 'cripto' ? Math.round(v * 1e8) / 1e8 : Math.max(1, Math.floor(v));
+  }
+  const fmtQtd = q => Number(q).toLocaleString('pt-BR', { maximumFractionDigits: TIPO === 'cripto' ? 8 : 0 });
   const unit = () => TIPO === 'tesouro' ? 'títulos' : TIPO === 'cripto' ? 'unidades' : 'cotas';
 
   // ── Mercado status ──
@@ -529,7 +536,9 @@
 
   function ajustarQtd(d) {
     const i = document.getElementById('qtd');
-    i.value = Math.max(1, (parseInt(i.value) || 1) + d);
+    const passo = TIPO === 'cripto' ? d * 0.1 : d;
+    const novo = Math.round(((parseFloat(i.value) || 0) + passo) * 1e8) / 1e8;
+    i.value = TIPO === 'cripto' ? Math.max(0.00000001, novo) : Math.max(1, Math.floor(novo));
     updateResumo();
   }
 
@@ -540,7 +549,7 @@
 
   // ── Atualiza resumo ──
   function updateResumo() {
-    const qtd   = parseInt(document.getElementById('qtd').value) || 1;
+    const qtd   = getQtd();
     const preco = getPrecoEfetivo();
     const total = qtd * preco;
     const u     = unit();
@@ -548,7 +557,7 @@
     document.getElementById('qtd-unit').textContent = u;
     document.getElementById('r-ticker').textContent = TIPO === 'cripto' ? TICKER.toUpperCase() : TICKER;
     document.getElementById('r-lado').textContent   = lado === 'compra' ? 'Compra' : 'Venda';
-    document.getElementById('r-qtd').textContent    = qtd + ' ' + u;
+    document.getElementById('r-qtd').textContent    = fmtQtd(qtd) + ' ' + u;
     document.getElementById('r-tipo').textContent   = tipoOrdem === 'mercado' ? 'A Mercado' : tipoOrdem === 'limitada' ? 'Limitada' : 'Stop';
 
     if (preco > 0) {
@@ -593,11 +602,12 @@
 
   // ── Abre modal de confirmação ──
   function abrirModal() {
-    const qtd   = parseInt(document.getElementById('qtd').value) || 1;
+    const qtd   = getQtd();
     const preco = getPrecoEfetivo();
     const total = qtd * preco;
     const u     = unit();
 
+    if (qtd <= 0) { toast('⚠️ Informe uma quantidade válida.'); return; }
     if (preco <= 0) { toast('⚠️ Defina um preço válido antes de confirmar.'); return; }
     if (lado === 'compra' && total > saldoDisp) { toast('Saldo insuficiente.'); return; }
     if (lado === 'venda' && !posicao)            { toast('Você não possui este ativo.'); return; }
@@ -608,9 +618,9 @@
     document.getElementById('mod-title').className    = 'modal-title ' + (lado === 'compra' ? 'buy' : 'sell');
     document.getElementById('mod-ticker').textContent = displayTicker;
     document.getElementById('mod-lado').textContent   = lado === 'compra' ? 'COMPRA' : 'VENDA';
-    document.getElementById('mod-qtd').textContent    = qtd + ' ' + u;
+    document.getElementById('mod-qtd').textContent    = fmtQtd(qtd) + ' ' + u;
     document.getElementById('mod-preco').textContent  = R$(preco);
-    document.getElementById('mod-exec').textContent   = mercadoStatus === 'aberto' ? 'Imediata' : 'Próximo dia útil';
+    document.getElementById('mod-exec').textContent   = mercadoStatus === 'aberto' ? 'Imediata' : 'Imediata (fora do pregão)';
     document.getElementById('mod-total').textContent  = R$(total);
     document.getElementById('mod-total').className    = 'modal-row-val big ' + (lado === 'compra' ? 'buy' : 'sell');
 
@@ -633,8 +643,14 @@
   // depende do saldo/patrimônio ser confiável.
   async function executar() {
     const ok    = document.getElementById('btn-modal-ok');
-    const qtd   = parseInt(document.getElementById('qtd').value) || 1;
+    const qtd   = getQtd();
     const preco = getPrecoEfetivo();
+
+    // Chave de idempotência: o mesmo clique reenviado (retry/duplo clique)
+    // não gera uma segunda ordem no servidor.
+    if (!window._ordemId) {
+      window._ordemId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    }
 
     // Guard local só pra feedback rápido — a validação que vale
     // de verdade acontece no servidor.
@@ -666,9 +682,10 @@
           lado,
           quantidade: qtd,
           tipo_ordem: tipoOrdem,
-          // Só é usado pelo servidor quando a ordem NÃO é "a mercado"
-          // em ações/FIIs/cripto (ver TODO em api/_lib/precos.js)
+          // O servidor SEMPRE usa o preço real; este valor é só a condição
+          // de ordens limitada/stop.
           preco_limite: preco,
+          ordem_id: window._ordemId,
         }),
       });
     }
@@ -690,7 +707,8 @@
 
       const precoConfirmado = resultado.preco;
       const totalConfirmado = qtd * precoConfirmado;
-      const executadaAgora  = resultado.status === 'executada';
+      const foraDoPregao    = !!resultado.fora_do_pregao;
+      window._ordemId = null; // próxima ordem gera novo id
 
       fecharModal();
 
@@ -699,13 +717,13 @@
       const s = document.getElementById('sucesso');
       s.classList.add('show');
       document.getElementById('s-icon').textContent  = lado === 'compra' ? '✅' : '💰';
-      document.getElementById('s-title').textContent = executadaAgora ? 'ORDEM EXECUTADA' : 'ORDEM AGENDADA';
+      document.getElementById('s-title').textContent = 'ORDEM EXECUTADA';
       const displayTicker = TIPO === 'cripto' ? TICKER.toUpperCase() : TICKER;
       document.getElementById('s-desc').textContent  =
-        `${lado === 'compra' ? 'Compra' : 'Venda'} de ${qtd} ${unit()} de ${displayTicker}\n` +
+        `${lado === 'compra' ? 'Compra' : 'Venda'} de ${fmtQtd(qtd)} ${unit()} de ${displayTicker}\n` +
         `a ${R$(precoConfirmado)} por unidade\n` +
         `Total: ${R$(totalConfirmado)}\n` +
-        `${executadaAgora ? 'Executada imediatamente ✅' : 'Agendada para o próximo dia útil ⏰'}`;
+        `${foraDoPregao ? 'Executada com a última cotação (fora do pregão) ✅' : 'Executada imediatamente ✅'}`;
 
     } catch (e) {
       console.error(e);

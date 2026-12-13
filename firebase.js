@@ -18,6 +18,8 @@ if (!firebase.apps.length) {
 // Isso garante que o setup-perfil.js consiga ler 'db' e 'auth' diretamente
 window.db = firebase.firestore();
 window.auth = firebase.auth();
-window.storage = firebase.storage();
+// O SDK de Storage só é carregado em algumas páginas — sem este guard,
+// as demais davam TypeError ("firebase.storage is not a function").
+if (typeof firebase.storage === 'function') window.storage = firebase.storage();
 
 console.log("Firebase da Ordem inicializado com sucesso.");

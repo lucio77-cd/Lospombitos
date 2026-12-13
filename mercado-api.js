@@ -40,8 +40,19 @@ const MercadoAPI = {
   // ────────────────────────────────────────────
   //  FETCH COM TIMEOUT
   // ────────────────────────────────────────────
+  // O proxy /api/brapi-proxy exige login: anexa o ID token do Firebase só
+  // nas chamadas pra ele (nunca nas APIs de terceiros, pra não forçar CORS).
+  async _authHeaders(url) {
+    if (!url.startsWith(window.location.origin + this.PROXY)) return {};
+    try {
+      const u = window.firebase?.auth?.().currentUser;
+      return u ? { Authorization: `Bearer ${await u.getIdToken()}` } : {};
+    } catch (_) { return {}; }
+  },
+
   async _fetch(url, timeoutMs = 8000) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    const headers = await this._authHeaders(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   },
@@ -122,24 +133,33 @@ const MercadoAPI = {
     const cached = this._fromCache(cacheKey);
     if (cached) return cached;
 
-    const CRIPTOS = ['BTC', 'ETH', 'BNB', 'SOL', 'ADA', 'DOT', 'AVAX'];
-    const acoes   = lista.filter(t => !CRIPTOS.includes(t));
-    const criptos = lista.filter(t =>  CRIPTOS.includes(t));
+    // Cripto pode chegar como símbolo (BTC) ou como ID do CoinGecko em
+    // maiúsculas (BITCOIN) — o resto do app usa o ID.
+    const MAP_ID = {
+      BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin',
+      SOL: 'solana',  ADA: 'cardano',  DOT: 'polkadot', AVAX: 'avalanche-2',
+    };
+    const IDS_UP  = Object.values(MAP_ID).map(v => v.toUpperCase());
+    const ehCripto = t => !!MAP_ID[t] || IDS_UP.includes(t);
+    const acoes   = lista.filter(t => !ehCripto(t));
+    const criptos = lista.filter(ehCripto);
 
     let resultado = [];
 
     // ── Busca ações/FIIs, UM TICKER POR VEZ (limite do plano da brapi) ──
     if (acoes.length) {
-      const respostas = [];
+      // FIX: antes as requisições saíam todas juntas (só com 80ms de
+      // defasagem), o que estourava o limite da brapi (HTTP 429).
+      const resolvidas = [];
       for (let i = 0; i < acoes.length; i++) {
-        respostas.push(
-          this._fetch(this._url(`/quote/${acoes[i]}`, { fundamental: 'false' }), 8000)
-            .then(v => ({ status: 'fulfilled', value: v }))
-            .catch(e => ({ status: 'rejected', reason: e }))
-        );
-        if (i < acoes.length - 1) await new Promise(r => setTimeout(r, 80));
+        try {
+          const v = await this._fetch(this._url(`/quote/${acoes[i]}`, { fundamental: 'false' }), 8000);
+          resolvidas.push({ status: 'fulfilled', value: v });
+        } catch (e) {
+          resolvidas.push({ status: 'rejected', reason: e });
+        }
+        if (i < acoes.length - 1) await new Promise(r => setTimeout(r, 100));
       }
-      const resolvidas = await Promise.all(respostas);
 
       resolvidas.forEach((r, i) => {
         const t = acoes[i];
@@ -194,15 +214,11 @@ const MercadoAPI = {
     // ── Cripto via CoinGecko — FIX: BRL direto, sem passar por USD/awesomeapi ──
     if (criptos.length) {
       try {
-        const MAP_ID = {
-          BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin',
-          SOL: 'solana',  ADA: 'cardano',  DOT: 'polkadot', AVAX: 'avalanche-2',
-        };
         const MAP_BACK = {
           bitcoin: 'BTC', ethereum: 'ETH', binancecoin: 'BNB',
           solana: 'SOL', cardano: 'ADA', polkadot: 'DOT', 'avalanche-2': 'AVAX',
         };
-        const ids = criptos.map(t => MAP_ID[t]).filter(Boolean).join(',');
+        const ids = criptos.map(t => MAP_ID[t] || t.toLowerCase()).join(',');
         const data = await this._fetch(
           `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=brl&include_24hr_change=true`,
           6000
@@ -477,6 +493,27 @@ const MercadoAPI = {
     } catch (e) { return null; }
   },
 
+  // Preços (BRL) de VÁRIAS criptos numa chamada só — evita 1 chamada pesada
+  // (/coins/{id}) por posição, que estourava o limite do CoinGecko.
+  // Retorna { bitcoin: 612345.1, ethereum: 15000.2 } (chaves = IDs em minúsculas).
+  async buscarPrecosCripto(ids) {
+    const lista = [...new Set((ids || []).map(i => String(i).toLowerCase().trim()).filter(Boolean))].sort();
+    if (!lista.length) return {};
+    const cacheKey = `cripto_precos_${lista.join(',')}`;
+    const cached = this._fromCache(cacheKey);
+    if (cached) return cached;
+    try {
+      const data = await this._fetch(
+        `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(lista.join(','))}&vs_currencies=brl`,
+        8000
+      );
+      const r = {};
+      lista.forEach(id => { if (data?.[id]?.brl > 0) r[id] = data[id].brl; });
+      this._toCache(cacheKey, r);
+      return r;
+    } catch (e) { return {}; }
+  },
+
   async listarCriptos(limite = 20) {
     const cacheKey = `criptos_${limite}`;
     const cached = this._fromCache(cacheKey);
@@ -524,8 +561,12 @@ const MercadoAPI = {
         this._fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json',  6000),
         this._fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json', 6000),
       ]);
+      // A série 4389 é o CDI ANUALIZADO (base 252). Antes o valor era
+      // gravado em "cdi_diario" (que tem fallback diário) — unidades misturadas.
+      const cdiAnual = parseFloat(cdi[0]?.valor || '14.65');
       const r = {
-        cdi_diario:      parseFloat(cdi[0]?.valor   || '0.0579'),
+        cdi_anual:       cdiAnual,
+        cdi_diario:      (Math.pow(1 + cdiAnual / 100, 1 / 252) - 1) * 100,
         selic_meta:      parseFloat(selic[0]?.valor || '14.75'),
         ipca_12m:        parseFloat(ipca[0]?.valor  || '5.06'),
         cdi_anual_aprox: parseFloat(selic[0]?.valor || '14.75') - 0.10,
@@ -533,7 +574,7 @@ const MercadoAPI = {
       this._toCache(cacheKey, r);
       return r;
     } catch (e) {
-      return { cdi_diario: 0.0579, selic_meta: 14.75, ipca_12m: 5.06, cdi_anual_aprox: 14.65 };
+      return { cdi_anual: 14.65, cdi_diario: 0.0579, selic_meta: 14.75, ipca_12m: 5.06, cdi_anual_aprox: 14.65 };
     }
   },
 

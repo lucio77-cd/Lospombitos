@@ -1,24 +1,33 @@
 // ============================================================
 //  api/brapi-proxy.js — Proxy pra brapi.dev
 //
-//  FIX: o token da brapi ficava hardcoded no client — qualquer um via
-//  DevTools podia copiar e usar sua cota paga. Igual foi feito com
-//  Gemini/Anthropic: o token agora só existe aqui no servidor
-//  (BRAPI_TOKEN na Vercel). NUNCA escreva o token em código/comentário.
+//  O token da brapi só existe aqui no servidor (BRAPI_TOKEN na
+//  Vercel). NUNCA escreva o token em código/comentário.
 //
-//  Não exige login — é só cotação pública de mercado, sem dado sensível
-//  do usuário — mas o token some do client de qualquer forma.
-//
-//  Allowlist de paths: só libera os endpoints que o mercado-api.js
-//  realmente usa, pra não virar um proxy genérico pra qualquer coisa.
+//  Proteções (pra ninguém gastar a cota paga do projeto):
+//   - exige login (ID token do Firebase)
+//   - allowlist de paths e de parâmetros
+//   - cache de borda de 30s (várias telas pedindo a mesma cotação
+//     viram uma única chamada à brapi)
 // ============================================================
 
 const BRAPI_TOKEN = process.env.BRAPI_TOKEN || '';
-const PATHS_PERMITIDOS = [/^\/quote\/list$/, /^\/quote\/[A-Za-z0-9,%^=]+$/];
+
+// tickers (PETR4), índices (^BVSP), câmbio (USDBRL=X), cripto (BTC-USD),
+// listas separadas por vírgula
+const PATHS_PERMITIDOS = [/^\/quote\/list$/, /^\/quote\/[A-Za-z0-9,%^=.\-]+$/];
+const PARAMS_PERMITIDOS = new Set(['fundamental', 'dividends', 'range', 'interval', 'search', 'limit']);
 
 module.exports = async (req, res) => {
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Método não permitido. Use GET.' });
+    return;
+  }
+
+  try {
+    await require('./_lib/firebaseAdmin').verificarToken(req);
+  } catch (e) {
+    res.status(e.status || 401).json({ error: e.message });
     return;
   }
 
@@ -34,16 +43,17 @@ module.exports = async (req, res) => {
 
   const url = new URL('https://brapi.dev/api' + path);
   Object.entries(params).forEach(([k, v]) => {
-    if (typeof v === 'string') url.searchParams.set(k, v);
+    if (PARAMS_PERMITIDOS.has(k) && typeof v === 'string') url.searchParams.set(k, v);
   });
   if (BRAPI_TOKEN) url.searchParams.set('token', BRAPI_TOKEN);
 
   try {
     const r = await fetch(url.toString(), { signal: AbortSignal.timeout(10000) });
     const data = await r.json();
+    if (r.ok) res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
     res.status(r.status).json(data);
   } catch (e) {
     console.error('[api/brapi-proxy]', path, e.message);
-    res.status(502).json({ error: 'Falha ao consultar a brapi: ' + e.message });
+    res.status(502).json({ error: 'Falha ao consultar a brapi.' });
   }
 };

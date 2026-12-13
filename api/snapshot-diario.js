@@ -1,31 +1,36 @@
 // ============================================================
 //  api/snapshot-diario.js — Tira uma "foto" do valor de cada
 //  carteira uma vez por dia, e salva em
-//  carteiras/{uid}/historico_valor/{YYYY-MM-DD}
+//  carteiras/{uid}/historico_valor/{YYYY-MM-DD}.
 //
-//  Isso é o que alimenta a "linha do tempo" de patrimônio real
-//  (curva de valor de mercado) na carteira.html. Sem isso, a
-//  gente só consegue reconstruir o CUSTO investido (via ordens),
-//  não o valor de mercado no passado — não dá pra saber
-//  retroativamente quanto uma ação valia num dia específico se a
-//  gente nunca guardou isso. A partir de quando este endpoint
-//  rodar pela primeira vez, a curva real começa a existir.
+//  Também grava o patrimônio a VALOR DE MERCADO em carteiras/{uid},
+//  usuarios/{uid} e perfis_publicos/{uid} (o executar-ordem só conhece
+//  o custo das posições; é este job que corrige o patrimônio/ranking).
 //
-//  Só a Vercel Cron pode chamar isso (ver vercel.json) — protegido
-//  por CRON_SECRET. Rodar manualmente também funciona se você
-//  mandar o header certo, útil pra testar.
+//  Só a Vercel Cron pode chamar (ver vercel.json) — protegido por
+//  CRON_SECRET (header "Authorization: Bearer <CRON_SECRET>").
 //
-//  Variáveis de ambiente necessárias:
+//  Variáveis de ambiente:
 //    FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
-//    CRON_SECRET (qualquer string aleatória — a mesma configurada
-//    no vercel.json/Vercel Dashboard)
+//    CRON_SECRET
 // ============================================================
 
+const crypto = require('crypto');
+
+const CAPITAL_INICIAL = 500000;
+const CONCORRENCIA = 10;
+const round2 = (n) => Math.round(n * 100) / 100;
+
+function segredoValido(auth) {
+  const segredo = process.env.CRON_SECRET;
+  if (!segredo) return false;
+  const esperado = Buffer.from(`Bearer ${segredo}`);
+  const recebido = Buffer.from(auth || '');
+  return esperado.length === recebido.length && crypto.timingSafeEqual(esperado, recebido);
+}
+
 module.exports = async (req, res) => {
-  // A Vercel Cron manda "Authorization: Bearer <CRON_SECRET>" sozinha.
-  // Fora do cron (teste manual), mande o mesmo header você mesmo.
-  const auth = req.headers.authorization || '';
-  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!segredoValido(req.headers.authorization)) {
     res.status(401).json({ error: 'Não autorizado.' });
     return;
   }
@@ -36,83 +41,93 @@ module.exports = async (req, res) => {
     ({ obterPrecoReal } = require('./_lib/precos'));
   } catch (e) {
     console.error('[api/snapshot-diario] Falha ao carregar módulos:', e.message);
-    res.status(500).json({ error: 'Erro interno: ' + e.message });
+    res.status(500).json({ error: 'Erro interno ao carregar dependências.' });
     return;
   }
 
   const db = getDb();
-  const hoje = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+  const hoje = new Date().toISOString().slice(0, 10);
 
-  // Cache de preço por ticker+tipo dentro desta execução — evita
-  // buscar o mesmo preço 500 vezes se 500 usuários tiverem PETR4.
+  // Cache de PROMESSAS por ticker+tipo: se 500 usuários têm PETR4, busca 1 vez
+  // (mesmo com vários usuários sendo processados em paralelo).
   const cachePreco = new Map();
-  async function precoComCache(tipo, ticker) {
+  function precoComCache(tipo, ticker) {
     const chave = `${tipo}:${ticker}`;
-    if (cachePreco.has(chave)) return cachePreco.get(chave);
-    let preco = 0;
-    try {
-      const r = await obterPrecoReal(tipo, ticker);
-      preco = r?.preco || 0;
-    } catch (_) { /* mantém 0 — melhor registrar valor parcial do que travar o snapshot inteiro */ }
-    cachePreco.set(chave, preco);
-    return preco;
+    if (!cachePreco.has(chave)) {
+      cachePreco.set(chave, obterPrecoReal(tipo, ticker).then((r) => r?.preco || 0).catch(() => 0));
+    }
+    return cachePreco.get(chave);
   }
 
   let processadas = 0;
   let erros = 0;
 
+  async function processar(doc) {
+    const uid = doc.id;
+    const dados = doc.data();
+    const posicoes = Array.isArray(dados.posicoes) ? dados.posicoes : [];
+
+    try {
+      const porAtivo = {};
+      let valorInvestido = 0;
+
+      for (const p of posicoes) {
+        const rendaFixa = p.tipo === 'tesouro' || p.tipo === 'cdb' || p.tipo === 'lci';
+        // renda fixa não tem cotação de mercado — usa o próprio custo
+        const preco = rendaFixa ? p.preco_medio : await precoComCache(p.tipo || 'acoes', p.ticker);
+        const usado = preco || p.preco_medio || 0;
+        const valor = (p.quantidade || 0) * usado;
+        valorInvestido += valor;
+        porAtivo[p.ticker] = { tipo: p.tipo || 'acoes', quantidade: p.quantidade || 0, preco: usado, valor };
+      }
+
+      valorInvestido = round2(valorInvestido);
+      const saldoDisponivel = dados.saldo_disponivel || 0;
+      const patrimonioTotal = round2(saldoDisponivel + valorInvestido);
+      const rentabilidade = round2(((patrimonioTotal - CAPITAL_INICIAL) / CAPITAL_INICIAL) * 100);
+      const ts = admin.firestore.FieldValue.serverTimestamp();
+
+      const batch = db.batch();
+      batch.set(
+        db.collection('carteiras').doc(uid).collection('historico_valor').doc(hoje),
+        {
+          data: hoje,
+          saldo_disponivel: saldoDisponivel,
+          valor_investido: valorInvestido,
+          patrimonio_total: patrimonioTotal,
+          por_ativo: porAtivo,
+          criado_em: ts,
+        },
+        { merge: true } // se o cron rodar 2x no mesmo dia, sobrescreve em vez de duplicar
+      );
+      batch.set(db.collection('carteiras').doc(uid),
+        { saldo_investido: valorInvestido, patrimonio_total: patrimonioTotal }, { merge: true });
+      batch.set(db.collection('usuarios').doc(uid),
+        { patrimonio_total: patrimonioTotal, rentabilidade_pct: rentabilidade }, { merge: true });
+      batch.set(db.collection('perfis_publicos').doc(uid),
+        { patrimonio_total: patrimonioTotal, rentabilidade_pct: rentabilidade }, { merge: true });
+      await batch.commit();
+
+      processadas++;
+    } catch (e) {
+      erros++;
+      console.error(`[api/snapshot-diario] Falhou pro uid ${uid}:`, e.message);
+    }
+  }
+
   try {
     const carteirasSnap = await db.collection('carteiras').get();
+    const docs = carteirasSnap.docs;
 
-    for (const doc of carteirasSnap.docs) {
-      const uid = doc.id;
-      const dados = doc.data();
-      const posicoes = Array.isArray(dados.posicoes) ? dados.posicoes : [];
-
-      try {
-        const porAtivo = {};
-        let valorInvestido = 0;
-
-        for (const p of posicoes) {
-          const preco = p.tipo === 'tesouro' || p.tipo === 'cdb' || p.tipo === 'lci'
-            ? p.preco_medio // renda fixa não tem cotação de mercado — usa o próprio custo
-            : await precoComCache(p.tipo, p.ticker);
-
-          const valor = (p.quantidade || 0) * (preco || p.preco_medio || 0);
-          valorInvestido += valor;
-          porAtivo[p.ticker] = {
-            tipo: p.tipo || 'acoes',
-            quantidade: p.quantidade || 0,
-            preco: preco || p.preco_medio || 0,
-            valor,
-          };
-        }
-
-        const saldoDisponivel = dados.saldo_disponivel || 0;
-        const patrimonioTotal = saldoDisponivel + valorInvestido;
-
-        await db
-          .collection('carteiras').doc(uid)
-          .collection('historico_valor').doc(hoje)
-          .set({
-            data: hoje,
-            saldo_disponivel: saldoDisponivel,
-            valor_investido: valorInvestido,
-            patrimonio_total: patrimonioTotal,
-            por_ativo: porAtivo,
-            criado_em: admin.firestore.FieldValue.serverTimestamp(),
-          }, { merge: true }); // merge: se o cron rodar 2x no mesmo dia, sobrescreve em vez de duplicar
-
-        processadas++;
-      } catch (e) {
-        erros++;
-        console.error(`[api/snapshot-diario] Falhou pro uid ${uid}:`, e.message);
-      }
+    // Em lotes de CONCORRENCIA — rápido o bastante pra não estourar o timeout
+    // da função, sem martelar a brapi/CoinGecko.
+    for (let i = 0; i < docs.length; i += CONCORRENCIA) {
+      await Promise.all(docs.slice(i, i + CONCORRENCIA).map(processar));
     }
 
     res.status(200).json({ ok: true, data: hoje, carteiras_processadas: processadas, erros });
   } catch (e) {
     console.error('[api/snapshot-diario] Erro geral:', e.message);
-    res.status(500).json({ error: 'Erro ao gerar snapshots: ' + e.message });
+    res.status(500).json({ error: 'Erro ao gerar snapshots.' });
   }
 };

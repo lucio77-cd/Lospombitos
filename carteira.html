@@ -279,6 +279,9 @@
     return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
   const R$ = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = v => (v >= 0 ? '+' : '') + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '%';
 
@@ -401,12 +404,12 @@
       }
 
       if (posicoesCripto.length) {
-        await Promise.allSettled(posicoesCripto.map(async p => {
-          try {
-            const d = await MercadoAPI.buscarCripto(p.ticker.toLowerCase());
-            if (d?.preco > 0) cotacoes[p.ticker] = d.preco;
-          } catch (_) {}
-        }));
+        // UMA chamada para todas as criptos (antes: 1 por posição → 429)
+        const precos = await MercadoAPI.buscarPrecosCripto(posicoesCripto.map(p => p.ticker));
+        posicoesCripto.forEach(p => {
+          const v = precos[p.ticker.toLowerCase()];
+          if (v > 0) cotacoes[p.ticker] = v;
+        });
       }
 
       // Patrimônio
@@ -444,7 +447,7 @@
 
     } catch (e) {
       console.error('carregar:', e);
-      const erroHtml = `<div class="empty"><span class="empty-ico">⚠️</span>Erro ao carregar.<br><span style="opacity:.6">${e.message}</span></div>`;
+      const erroHtml = `<div class="empty"><span class="empty-ico">⚠️</span>Erro ao carregar.<br><span style="opacity:.6">${escHtml(e.message)}</span></div>`;
       document.getElementById('pos-loading').innerHTML  = erroHtml;
       document.getElementById('hist-loading').innerHTML = erroHtml;
     }
@@ -755,13 +758,28 @@
       ? ordensValidas
       : ordensValidas.filter(o => o.ticker === filtro);
 
+    // FIX: na venda, abate o CUSTO-BASE da fração vendida (preço médio),
+    // não o valor recebido — senão lucro/prejuízo distorcia a curva de custo.
     const custoPontos = [];
     let custoAcum = 0;
+    const posTmp = {}; // ticker -> { qtd, custo }
     for (const o of ordensFiltradas) {
       const d = parseData(o.data);
       if (!d || isNaN(d.getTime())) continue;
       const total = o.total > 0 ? o.total : (o.preco || 0) * (o.quantidade || 0);
-      custoAcum += o.lado === 'venda' ? -total : total;
+      const p = posTmp[o.ticker] || (posTmp[o.ticker] = { qtd: 0, custo: 0 });
+      const q = o.quantidade || 0;
+      if (o.lado === 'venda') {
+        const pm = p.qtd > 0 ? p.custo / p.qtd : 0;
+        const baixa = Math.min(q, p.qtd) * pm;
+        p.qtd = Math.max(0, p.qtd - q);
+        p.custo = Math.max(0, p.custo - baixa);
+        custoAcum -= baixa;
+      } else {
+        p.qtd += q;
+        p.custo += total;
+        custoAcum += total;
+      }
       custoPontos.push({ t: d.getTime(), y: Math.max(custoAcum, 0) });
     }
     // Estica o último ponto até agora, pra linha não parecer que "acabou"
@@ -967,8 +985,8 @@
       card.innerHTML = `
         <div class="pos-top">
           <div class="pos-left">
-            <p class="pos-ticker">${pos.ticker}</p>
-            <span class="pos-tipo">${tipo.toUpperCase()}</span>
+            <p class="pos-ticker">${escHtml(pos.ticker)}</p>
+            <span class="pos-tipo">${escHtml(tipo.toUpperCase())}</span>
           </div>
           <div class="pos-right">
             <p class="pos-valor">${valorAtual !== null ? R$(valorAtual) : R$(valorPago)}</p>
@@ -987,9 +1005,9 @@
           <div class="pos-stat"><span class="pos-stat-lbl">DESDE</span><span class="pos-stat-val">${dataFmt}</span></div>
         </div>
         <div class="pos-actions">
-          <button class="btn-rel"  onclick="location.href='relatorio.html?ticker=${pos.ticker}&tipo=${tipo}'">📊 RELATÓRIO</button>
-          <button class="btn-buy"  onclick="location.href='ordem.html?ticker=${pos.ticker}&tipo=${tipo}&preco=${precoParaOrdem}&lado=compra'">+ COMPRAR</button>
-          <button class="btn-sell" onclick="location.href='ordem.html?ticker=${pos.ticker}&tipo=${tipo}&preco=${precoParaOrdem}&lado=venda'">VENDER</button>
+          <button class="btn-rel"  onclick="location.href='relatorio.html?ticker=${encodeURIComponent(pos.ticker)}&tipo=${encodeURIComponent(tipo)}'">📊 RELATÓRIO</button>
+          <button class="btn-buy"  onclick="location.href='ordem.html?ticker=${encodeURIComponent(pos.ticker)}&tipo=${encodeURIComponent(tipo)}&preco=${precoParaOrdem}&lado=compra'">+ COMPRAR</button>
+          <button class="btn-sell" onclick="location.href='ordem.html?ticker=${encodeURIComponent(pos.ticker)}&tipo=${encodeURIComponent(tipo)}&preco=${precoParaOrdem}&lado=venda'">VENDER</button>
         </div>`;
       list.appendChild(card);
     });
@@ -1020,7 +1038,7 @@
           <div class="hist-left">
             <span class="hist-pill ${isC ? 'c' : 'v'}">${isC ? 'COMPRA' : 'VENDA'}</span>
             <div>
-              <p class="hist-ticker">${o.ticker}</p>
+              <p class="hist-ticker">${escHtml(o.ticker)}</p>
               <p class="hist-info">${o.quantidade} ${unit} · ${R$(o.preco || 0)}/un</p>
             </div>
           </div>
