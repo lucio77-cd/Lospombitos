@@ -86,6 +86,8 @@ module.exports = async (req, res) => {
       const patrimonioTotal = round2(saldoDisponivel + valorInvestido);
       const rentabilidade = round2(((patrimonioTotal - CAPITAL_INICIAL) / CAPITAL_INICIAL) * 100);
       const ts = admin.firestore.FieldValue.serverTimestamp();
+      const uSnap = await db.collection('usuarios').doc(uid).get();
+      const u = uSnap.exists ? uSnap.data() : {};
 
       const batch = db.batch();
       batch.set(
@@ -104,8 +106,16 @@ module.exports = async (req, res) => {
         { saldo_investido: valorInvestido, patrimonio_total: patrimonioTotal }, { merge: true });
       batch.set(db.collection('usuarios').doc(uid),
         { patrimonio_total: patrimonioTotal, rentabilidade_pct: rentabilidade }, { merge: true });
-      batch.set(db.collection('perfis_publicos').doc(uid),
-        { patrimonio_total: patrimonioTotal, rentabilidade_pct: rentabilidade }, { merge: true });
+      // Também cria/atualiza a vitrine pública (backfill de contas antigas)
+      batch.set(db.collection('perfis_publicos').doc(uid), {
+        uid,
+        username: u.username || 'pombito',
+        foto_perfil: u.foto_perfil || null,
+        perfil_completo: u.perfil_completo === true,
+        data_adesao: u.data_adesao || ts,
+        patrimonio_total: patrimonioTotal,
+        rentabilidade_pct: rentabilidade,
+      }, { merge: true });
       await batch.commit();
 
       processadas++;

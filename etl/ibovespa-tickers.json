@@ -1,50 +1,296 @@
 {
   "_leia_isto_primeiro": [
-    "Esta lista está INCOMPLETA de propósito — são só os ~25 primeiros",
-    "tickers (em ordem alfabética) da carteira teórica do Ibovespa que eu",
-    "consegui confirmar via busca na web (carteira vigente mai-ago/2026,",
-    "fonte B3). O índice tem entre 79 e 85 ativos — faltam os de D a Z",
-    "(inclui nomes grandes como VALE3, ITUB4, PETR3/4, WEGE3, etc. que",
-    "ainda não estão aqui).",
+    "Lista PARCIAL: os ativos com peso_pct preenchido vieram da carteira da B3; os com",
+    "peso_pct null foram acrescentados manualmente (grandes empresas conhecidas) para",
+    "não deixar o ranking de momentum sem VALE3, ITUB4, PETR4, WEGE3 etc.",
+    "Tickers que o Yahoo não reconhecer caem em 'falhados' no checkpoint do ETL (sem travar o lote).",
     "",
-    "COMO COMPLETAR: baixe a carteira teórica oficial em",
+    "COMO COMPLETAR/CORRIGIR: baixe a carteira teórica oficial em",
     "https://www.b3.com.br/pt_br/market-data-e-indices/indices/indices-amplos/indice-ibovespa-ibovespa-composicao-da-carteira.htm",
-    "(tem um botão de download em CSV/Excel) e substitua este arquivo",
-    "inteiro pelos dados de lá. A cada rebalanceamento (jan/mai/set) essa",
-    "lista muda — repita o processo.",
+    "(botão de download CSV/Excel) e substitua este arquivo pelos dados de lá.",
+    "A cada rebalanceamento (jan/mai/set) a lista muda — repita o processo.",
     "",
-    "O campo peso_pct é só informativo (mostra o tamanho relativo do",
-    "ativo no índice) — o ETL de preços roda pra todos igualmente,",
-    "não usa esse peso pra decidir o que baixar."
+    "peso_pct é só informativo — o ETL de preços roda igual para todos."
   ],
   "vigencia": "2026-05-04 a 2026-09-04",
   "aproximado": true,
-  "fonte": "B3 (via busca web em 2026-07-15) — INCOMPLETO, ver _leia_isto_primeiro",
+  "fonte": "B3 (parcial, 25 ativos) + grandes empresas adicionadas manualmente — NÃO é a carteira oficial completa",
   "ativos": [
-    { "ticker": "ALOS3",  "peso_pct": 0.562 },
-    { "ticker": "ABEV3",  "peso_pct": 2.379 },
-    { "ticker": "ASAI3",  "peso_pct": 0.454 },
-    { "ticker": "AURE3",  "peso_pct": 0.169 },
-    { "ticker": "AXIA3",  "peso_pct": 4.438 },
-    { "ticker": "AXIA6",  "peso_pct": 0.701 },
-    { "ticker": "AZZA3",  "peso_pct": 0.090 },
-    { "ticker": "B3SA3",  "peso_pct": 3.457 },
-    { "ticker": "BBSE3",  "peso_pct": 0.801 },
-    { "ticker": "BBDC3",  "peso_pct": 0.939 },
-    { "ticker": "BBDC4",  "peso_pct": 3.781 },
-    { "ticker": "BRAP4",  "peso_pct": 0.220 },
-    { "ticker": "BBAS3",  "peso_pct": 2.422 },
-    { "ticker": "BRKM5",  "peso_pct": 0.093 },
-    { "ticker": "BRAV3",  "peso_pct": 0.339 },
-    { "ticker": "BPAC11", "peso_pct": 2.720 },
-    { "ticker": "CXSE3",  "peso_pct": 0.408 },
-    { "ticker": "CEAB3",  "peso_pct": 0.089 },
-    { "ticker": "CMIG4",  "peso_pct": 0.898 },
-    { "ticker": "COGN3",  "peso_pct": 0.204 },
-    { "ticker": "CSMG3",  "peso_pct": 0.390 },
-    { "ticker": "CPLE3",  "peso_pct": 1.811 },
-    { "ticker": "CSAN3",  "peso_pct": 0.433 },
-    { "ticker": "CPFE3",  "peso_pct": 0.352 },
-    { "ticker": "CMIN3",  "peso_pct": null }
+    {
+      "ticker": "ALOS3",
+      "peso_pct": 0.562
+    },
+    {
+      "ticker": "ABEV3",
+      "peso_pct": 2.379
+    },
+    {
+      "ticker": "ASAI3",
+      "peso_pct": 0.454
+    },
+    {
+      "ticker": "AURE3",
+      "peso_pct": 0.169
+    },
+    {
+      "ticker": "AXIA3",
+      "peso_pct": 4.438
+    },
+    {
+      "ticker": "AXIA6",
+      "peso_pct": 0.701
+    },
+    {
+      "ticker": "AZZA3",
+      "peso_pct": 0.09
+    },
+    {
+      "ticker": "B3SA3",
+      "peso_pct": 3.457
+    },
+    {
+      "ticker": "BBSE3",
+      "peso_pct": 0.801
+    },
+    {
+      "ticker": "BBDC3",
+      "peso_pct": 0.939
+    },
+    {
+      "ticker": "BBDC4",
+      "peso_pct": 3.781
+    },
+    {
+      "ticker": "BRAP4",
+      "peso_pct": 0.22
+    },
+    {
+      "ticker": "BBAS3",
+      "peso_pct": 2.422
+    },
+    {
+      "ticker": "BRKM5",
+      "peso_pct": 0.093
+    },
+    {
+      "ticker": "BRAV3",
+      "peso_pct": 0.339
+    },
+    {
+      "ticker": "BPAC11",
+      "peso_pct": 2.72
+    },
+    {
+      "ticker": "CXSE3",
+      "peso_pct": 0.408
+    },
+    {
+      "ticker": "CEAB3",
+      "peso_pct": 0.089
+    },
+    {
+      "ticker": "CMIG4",
+      "peso_pct": 0.898
+    },
+    {
+      "ticker": "COGN3",
+      "peso_pct": 0.204
+    },
+    {
+      "ticker": "CSMG3",
+      "peso_pct": 0.39
+    },
+    {
+      "ticker": "CPLE3",
+      "peso_pct": 1.811
+    },
+    {
+      "ticker": "CSAN3",
+      "peso_pct": 0.433
+    },
+    {
+      "ticker": "CPFE3",
+      "peso_pct": 0.352
+    },
+    {
+      "ticker": "CMIN3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "VALE3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "ITUB4",
+      "peso_pct": null
+    },
+    {
+      "ticker": "PETR3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "PETR4",
+      "peso_pct": null
+    },
+    {
+      "ticker": "WEGE3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "SUZB3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "RENT3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "LREN3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "RAIL3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "EQTL3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "GGBR4",
+      "peso_pct": null
+    },
+    {
+      "ticker": "JBSS3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "PRIO3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "RDOR3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "HAPV3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "RADL3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "VIVT3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "TIMS3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "SBSP3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "UGPA3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "CSNA3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "USIM5",
+      "peso_pct": null
+    },
+    {
+      "ticker": "EMBR3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "ENEV3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "HYPE3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "KLBN11",
+      "peso_pct": null
+    },
+    {
+      "ticker": "MGLU3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "MULT3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "ELET3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "ELET6",
+      "peso_pct": null
+    },
+    {
+      "ticker": "ITSA4",
+      "peso_pct": null
+    },
+    {
+      "ticker": "SANB11",
+      "peso_pct": null
+    },
+    {
+      "ticker": "TOTS3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "EGIE3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "CCRO3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "CYRE3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "MRFG3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "BEEF3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "GOAU4",
+      "peso_pct": null
+    },
+    {
+      "ticker": "FLRY3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "NTCO3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "RECV3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "VBBR3",
+      "peso_pct": null
+    },
+    {
+      "ticker": "LWSA3",
+      "peso_pct": null
+    }
   ]
 }

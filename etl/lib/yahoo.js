@@ -53,7 +53,8 @@ async function buscarHistoricoYahoo(ticker, anos = 10, opts = {}) {
       maxima:              arred(quote.high?.[i]),
       minima:              arred(quote.low?.[i]),
       fechamento:          arred(quote.close?.[i]),
-      fechamento_ajustado: arred(adjclose[i] ?? quote.close[i]),
+      // 4 casas: preços ajustados antigos ficam pequenos e perdiam precisão com 2
+      fechamento_ajustado: arred4(adjclose[i] ?? quote.close[i]),
       volume:              quote.volume?.[i] || 0,
     });
   }
@@ -86,6 +87,10 @@ async function buscarHistoricoYahoo(ticker, anos = 10, opts = {}) {
 
 function arred(n) {
   return n == null ? null : Math.round(n * 100) / 100;
+}
+
+function arred4(n) {
+  return n == null ? null : Math.round(n * 10000) / 10000;
 }
 
 module.exports = { buscarHistoricoYahoo };

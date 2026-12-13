@@ -280,6 +280,11 @@ module.exports = async (req, res) => {
 
       // Vitrine pública (único lugar onde outros membros leem o patrimônio)
       t.set(pubRef, {
+        uid,
+        username: u.username || 'pombito',
+        foto_perfil: u.foto_perfil || null,
+        perfil_completo: u.perfil_completo === true,
+        data_adesao: u.data_adesao || ts,
         patrimonio_total: patrimonio,
         rentabilidade_pct: rentabilidade,
       }, { merge: true });

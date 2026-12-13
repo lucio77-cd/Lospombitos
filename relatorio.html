@@ -233,6 +233,10 @@
     let perfilUsuario = 'moderado';
     let minhasPosicoes = [];
 
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
     // ── TOAST ──
     let toastTimer;
     function toast(msg, dur=3000) {
@@ -491,8 +495,8 @@
 
         // Banner "minha posição"
         // FIX: para cripto a chave salva no Firestore é o ID em minúsculas
-        const tickerBusca = TIPO === 'cripto' ? TICKER : TICKER;
-        const posicao = minhasPosicoes.find(p => p.ticker === tickerBusca);
+        // O servidor salva o ticker em MAIÚSCULAS; compara sem diferenciar caixa
+        const posicao = minhasPosicoes.find(p => String(p.ticker).toUpperCase() === TICKER.toUpperCase());
         if (posicao) {
           const precoAtual = dadosAtivo?.preco || posicao.preco_medio || 0;
           const valorAtual = (posicao.quantidade||0) * precoAtual;
@@ -965,15 +969,15 @@ Responda APENAS com JSON válido (sem markdown, sem texto fora do JSON):
 
         el.innerHTML = `
           <div class="ia-header"><span class="ia-badge">IA</span><p class="ia-titulo">ANÁLISE INTELIGENTE</p></div>
-          <p class="ia-texto">${a.resumo}</p>
+          <p class="ia-texto">${esc(a.resumo)}</p>
           <p style="font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:8px">✅ PONTOS POSITIVOS</p>
-          <div class="ia-lista">${a.positivos.map(p=>`<div class="ia-item"><span>✅</span><span>${p}</span></div>`).join('')}</div>
+          <div class="ia-lista">${(a.positivos||[]).map(p=>`<div class="ia-item"><span>✅</span><span>${esc(p)}</span></div>`).join('')}</div>
           <p style="font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--coral);margin:14px 0 8px">⚠️ PONTOS DE ATENÇÃO</p>
-          <div class="ia-lista">${a.atencao.map(x=>`<div class="ia-item"><span>⚠️</span><span>${x}</span></div>`).join('')}</div>
+          <div class="ia-lista">${(a.atencao||[]).map(x=>`<div class="ia-item"><span>⚠️</span><span>${esc(x)}</span></div>`).join('')}</div>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--foam)">
-            ${item('Perfil ideal',   a.perfil_ideal)}
-            ${item('Horizonte',      a.horizonte)}
-            ${item('Contexto macro', a.contexto_macro)}
+            ${item('Perfil ideal',   esc(a.perfil_ideal))}
+            ${item('Horizonte',      esc(a.horizonte))}
+            ${item('Contexto macro', esc(a.contexto_macro))}
           </div>
           <p class="ia-aviso">⚠️ Esta análise é educacional e não constitui recomendação de investimento. Consulte um assessor antes de investir.</p>`;
 

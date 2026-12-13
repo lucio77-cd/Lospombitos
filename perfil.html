@@ -200,19 +200,40 @@
   const R$  = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = v => (v >= 0 ? '+' : '') + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '%';
 
-  let db, uid;
+  let db, uid, meuUid, isOwn = true;
   let userData = {}, carteiraData = {};
   let posicoes = [], cotacoes = {};
   let saldoDisp = 0, patrimonioTotal = 0;
 
   firebase.auth().onAuthStateChanged(async user => {
     if (!user) { location.href = 'login.html'; return; }
-    uid = user.uid;
+    meuUid = user.uid;
+    // ?uid=<outro membro> mostra o perfil público dele; sem parâmetro, o próprio
+    const q = new URLSearchParams(location.search).get('uid');
+    uid = (q && /^[A-Za-z0-9]{10,40}$/.test(q)) ? q : user.uid;
+    isOwn = (uid === user.uid);
     db  = window.db || firebase.firestore();
     await carregar();
   });
 
+  // Perfil de OUTRO membro: só a vitrine pública (as regras do Firestore
+  // não deixam ler carteira/ordens de terceiros).
+  async function carregarPublico() {
+    let pub = {};
+    try {
+      const s = await db.collection('perfis_publicos').doc(uid).get();
+      pub = s.exists ? s.data() : {};
+    } catch (e) { console.warn('perfil público:', e); }
+    userData = { nome: 'Pombito', username: pub.username, foto_perfil: pub.foto_perfil };
+    posicoes = []; saldoDisp = 0;
+    patrimonioTotal = typeof pub.patrimonio_total === 'number' ? pub.patrimonio_total : CAPITAL;
+    renderHero();
+    renderStats();
+    renderPosts();
+  }
+
   async function carregar() {
+    if (!isOwn) return carregarPublico();
     const [uS, cS, ordSnap] = await Promise.all([
       db.collection('usuarios').doc(uid).get(),
       db.collection('carteiras').doc(uid).get(),
@@ -268,6 +289,13 @@
       }
     }
 
+    // Cripto (ID do CoinGecko salvo em maiúsculas) — antes ficava sem cotação
+    const cripto = posicoes.filter(p => p.tipo === 'cripto');
+    if (cripto.length) {
+      const pr = await MercadoAPI.buscarPrecosCripto(cripto.map(p => p.ticker));
+      cripto.forEach(p => { const v = pr[p.ticker.toLowerCase()]; if (v > 0) cotacoes[p.ticker] = v; });
+    }
+
     // Patrimônio com cotações reais
     const valorAtivos = posicoes.reduce((s, p) => {
       const pr = cotacoes[p.ticker] || p.preco_medio || 0;
@@ -309,7 +337,9 @@
     ].filter(Boolean).join('  ·  ');
     document.getElementById('p-bio').textContent = bio || '—';
     const badges = { conservador:'🛡️ CONSERVADOR', moderado:'⚖️ MODERADO', arrojado:'🚀 ARROJADO' };
-    document.getElementById('badge-perfil').textContent = badges[userData.perfil_investidor || 'moderado'];
+    const bd = document.getElementById('badge-perfil');
+    if (isOwn) bd.textContent = badges[userData.perfil_investidor || 'moderado'];
+    else bd.style.display = 'none';
   }
 
   function renderStats() {
@@ -319,7 +349,7 @@
     const resEl = document.getElementById('st-res');
     resEl.textContent = RkSigned(resultado);
     resEl.className   = 'stat-val ' + (isPos ? 'pos' : 'neg');
-    document.getElementById('st-atv').textContent = posicoes.length;
+    document.getElementById('st-atv').textContent = isOwn ? posicoes.length : '—';
   }
 
   // ── TREEMAP ──
@@ -353,7 +383,7 @@
     itens.forEach(it => {
       const d = document.createElement('div'); d.className = 'tl-item';
       d.innerHTML = `<div class="tl-dot" style="background:${it.cor}"></div>
-        <span class="tl-info"><span class="tl-ticker">${it.label}</span> <span class="tl-pct">${it.pct.toFixed(1)}%</span></span>`;
+        <span class="tl-info"><span class="tl-ticker">${escHtml(it.label)}</span> <span class="tl-pct">${it.pct.toFixed(1)}%</span></span>`;
       leg.appendChild(d);
     });
   }
@@ -459,14 +489,14 @@
     porAtivo.forEach(p => {
       const row = document.createElement('div');
       row.className = 'ativo-row';
-      row.onclick = () => location.href = `relatorio.html?ticker=${p.ticker}&tipo=${p.tipo}`;
+      row.onclick = () => location.href = `relatorio.html?ticker=${encodeURIComponent(p.ticker)}&tipo=${encodeURIComponent(p.tipo)}`;
 
       if (p.temCotacao && p.ganho !== null) {
         const ip   = p.ganho >= 0;
         const barW = (p.ganhoAbs / maxAbs * 100).toFixed(1);
         row.innerHTML = `
           <div class="ar-dot" style="background:${p.cor}"></div>
-          <span class="ar-ticker">${p.ticker}</span>
+          <span class="ar-ticker">${escHtml(p.ticker)}</span>
           <div class="ar-bar-track">
             <div class="ar-bar-fill" style="width:${barW}%;background:${ip ? 'var(--green)' : 'var(--red)'}"></div>
           </div>
@@ -475,7 +505,7 @@
         // Sem cotação — mostra só o ticker e dash
         row.innerHTML = `
           <div class="ar-dot" style="background:${p.cor}"></div>
-          <span class="ar-ticker">${p.ticker}</span>
+          <span class="ar-ticker">${escHtml(p.ticker)}</span>
           <div class="ar-bar-track"><div class="ar-bar-fill" style="width:0%"></div></div>
           <span class="ar-val neu">—</span>`;
       }

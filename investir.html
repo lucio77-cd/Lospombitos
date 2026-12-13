@@ -555,6 +555,11 @@
       { ticker:'MXRF11', tipo:'FII',   nome:'Maxi Renda' },
     ];
 
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    let cotacaoDolar = 0; // preenchido por carregarIndices()
+
     // ── TOAST ──
     let toastTimer;
     function mostrarToast(msg, dur = 3000) {
@@ -615,6 +620,7 @@
     async function carregarIndices() {
       try {
         const indices = await MercadoAPI.buscarIndices();
+        cotacaoDolar  = (indices || []).find(i => i.ticker === 'USDBRL=X')?.preco || 0;
         const scroll  = document.getElementById('indices-scroll');
 
         if (!indices || indices.length === 0) {
@@ -628,7 +634,7 @@
           const chip = document.createElement('div');
           chip.className = 'indice-chip';
           chip.innerHTML = `
-            <p class="indice-nome">${idx.nome || idx.ticker}</p>
+            <p class="indice-nome">${escHtml(idx.nome || idx.ticker)}</p>
             <p class="indice-valor">${formatarValorIndice(idx)}</p>
             <p class="indice-var ${pos ? 'pos' : 'neg'}">${MercadoAPI.pct(idx.variacao_pct || 0)}</p>`;
           scroll.appendChild(chip);
@@ -640,8 +646,13 @@
 
     function formatarValorIndice(idx) {
       const t = idx.ticker;
-      if (t === 'BRL=X' || t === 'EURUSD=X') return `R$ ${(idx.preco || 0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-      if (t === 'BTC-USD') return `R$ ${Number(((idx.preco||0)*5.2).toFixed(0)).toLocaleString('pt-BR')}`;
+      if (t === 'USDBRL=X' || t === 'BRL=X' || t === 'EURUSD=X') return `R$ ${(idx.preco || 0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+      // Bitcoin: converte pelo dólar REAL do dia (antes usava um câmbio fixo de 5,2)
+      if (t === 'BTC-USD') {
+        return cotacaoDolar > 0
+          ? `R$ ${Number(((idx.preco||0)*cotacaoDolar).toFixed(0)).toLocaleString('pt-BR')}`
+          : `US$ ${Number((idx.preco||0).toFixed(0)).toLocaleString('en-US')}`;
+      }
       if (t === '^BVSP')   return Number((idx.preco||0).toFixed(0)).toLocaleString('pt-BR');
       return (idx.preco || 0).toLocaleString('pt-BR');
     }
@@ -660,19 +671,19 @@
           return;
         }
 
-        cotacoes.forEach((cot, i) => {
-          const info = DESTAQUES_TICKERS[i] || {};
+        cotacoes.forEach((cot) => {
+          const info = DESTAQUES_TICKERS.find(d => d.ticker === cot.ticker) || {};
           const pos  = (cot.variacao_pct || 0) >= 0;
 
           const card = document.createElement('a');
           card.className = 'destaque-card';
-          card.href = `relatorio.html?ticker=${cot.ticker}&tipo=${info.tipo === 'FII' ? 'fiis' : 'acoes'}`;
+          card.href = `relatorio.html?ticker=${encodeURIComponent(cot.ticker)}&tipo=${info.tipo === 'FII' ? 'fiis' : 'acoes'}`;
 
           card.innerHTML = `
             <div class="destaque-esq">
-              <span class="destaque-ticker">${cot.ticker}</span>
+              <span class="destaque-ticker">${escHtml(cot.ticker)}</span>
               <div>
-                <p class="destaque-nome">${info.nome || cot.nome || cot.ticker}</p>
+                <p class="destaque-nome">${escHtml(info.nome || cot.nome || cot.ticker)}</p>
                 <p class="destaque-tipo">${info.tipo || 'Ação'} · B3</p>
               </div>
             </div>
@@ -746,9 +757,9 @@
         const div = document.createElement('div');
         div.className = 'autocomplete-item';
         div.innerHTML = `
-          <span class="ac-ticker">${item.ticker}</span>
-          <span class="ac-nome">${item.nome}</span>
-          <span class="ac-tipo">${item.tipo || ''}</span>`;
+          <span class="ac-ticker">${escHtml(item.ticker)}</span>
+          <span class="ac-nome">${escHtml(item.nome)}</span>
+          <span class="ac-tipo">${escHtml(item.tipo || '')}</span>`;
         div.onclick = () => irParaRelatorio(item.ticker, item.tipo);
         ac.appendChild(div);
       });
@@ -772,7 +783,7 @@
         'EQUITY': 'acoes', 'MUTUALFUND': 'fiis',
       };
       const tipoUrl = tipoMap[tipo] || 'acoes';
-      window.location.href = `relatorio.html?ticker=${ticker}&tipo=${tipoUrl}`;
+      window.location.href = `relatorio.html?ticker=${encodeURIComponent(ticker)}&tipo=${tipoUrl}`;
     }
 
     // Fecha autocomplete ao clicar fora

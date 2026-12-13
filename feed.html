@@ -490,10 +490,7 @@ function atualizarMercado() {
 }
 
 /* ── COTAÇÕES ── */
-const FALLBACK = {
-  ibov:{v:'137.400'},usd:{v:'R$ 5,70'},btc:{v:'$103.000'},
-  petr:{v:'R$38,20'},vale:{v:'R$57,80'},itub:{v:'R$36,50'},
-};
+/* sem valores fixos: se a API falhar, mostra '—' (nunca cotação inventada) */
 
 function aplicarCotacao(sym, preco, variacao) {
   const cls = variacao!==null?(variacao>=0?'up':'dn'):'na';
@@ -518,23 +515,37 @@ function aplicarCotacao(sym, preco, variacao) {
 
 function aplicarFallback() {
   document.getElementById('offline-banner').classList.add('show');
-  const setIdx=(v,c,val)=>{const ve=document.getElementById(v);const ce=document.getElementById(c);if(ve)ve.innerHTML=val;if(ce){ce.textContent='offline';ce.className='idx-chg na';}};
-  setIdx('idx-ibov','idx-ibov-c',FALLBACK.ibov.v);
-  setIdx('idx-usd','idx-usd-c',FALLBACK.usd.v);
-  setIdx('idx-btc','idx-btc-c',FALLBACK.btc.v);
+  const setIdx=(v,c)=>{const ve=document.getElementById(v);const ce=document.getElementById(c);if(ve)ve.innerHTML='—';if(ce){ce.textContent='offline';ce.className='idx-chg na';}};
+  setIdx('idx-ibov','idx-ibov-c');
+  setIdx('idx-usd','idx-usd-c');
+  setIdx('idx-btc','idx-btc-c');
+}
+
+// brapi SEMPRE via proxy (token só no servidor, exige login)
+async function brapi(path, params={}) {
+  const u=firebase.auth().currentUser;
+  if(!u) throw new Error('sem sessão');
+  const url=new URL('/api/brapi-proxy', location.origin);
+  url.searchParams.set('path', path);
+  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
+  const r=await fetch(url,{headers:{Authorization:'Bearer '+await u.getIdToken()},signal:AbortSignal.timeout(7000)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
 }
 
 async function carregarCotacoes() {
   let hits=0;
+  for (const sym of ['PETR4','VALE3','ITUB4']) {
+    try {
+      const d=await brapi('/quote/'+sym,{fundamental:'false'});
+      const q=d.results?.[0];
+      if(q?.regularMarketPrice>0){aplicarCotacao(q.symbol,q.regularMarketPrice,q.regularMarketChangePercent??null);hits++;}
+    } catch(e){}
+    await new Promise(r=>setTimeout(r,100));
+  }
   try {
-    const r=await fetch('https://brapi.dev/api/quote/PETR4,VALE3,ITUB4?range=1d&interval=1d',{signal:AbortSignal.timeout(7000)});
-    const d=await r.json();
-    (d.results||[]).forEach(q=>{aplicarCotacao(q.symbol,q.regularMarketPrice,q.regularMarketChangePercent??null);hits++;});
-  } catch(e){}
-  try {
-    const r=await fetch('https://brapi.dev/api/quote/%5EBVSP?range=1d&interval=1d',{signal:AbortSignal.timeout(7000)});
-    const d=await r.json(); const q=d.results?.[0];
-    if(q){aplicarCotacao('IBOV',q.regularMarketPrice,q.regularMarketChangePercent??null);hits++;}
+    const d=await brapi('/quote/%5EBVSP',{fundamental:'false'}); const q=d.results?.[0];
+    if(q?.regularMarketPrice>0){aplicarCotacao('IBOV',q.regularMarketPrice,q.regularMarketChangePercent??null);hits++;}
   } catch(e){}
   try {
     const r=await fetch('https://economia.awesomeapi.com.br/last/USD-BRL',{signal:AbortSignal.timeout(6000)});
@@ -556,85 +567,56 @@ async function carregarMembros() {
   const scroll = document.getElementById('membros-scroll');
   const countEl = document.getElementById('membros-count');
 
+  // Lê a vitrine pública (perfis_publicos) — nunca a coleção "usuarios",
+  // que tem e-mail e dados privados.
+  async function consultar() {
+    try {
+      return await db.collection('perfis_publicos')
+        .where('perfil_completo', '==', true)
+        .orderBy('data_adesao', 'desc').limit(30).get();
+    } catch (e) {
+      console.warn('Consulta ordenada falhou (índice?), tentando sem orderBy:', e.message);
+      return await db.collection('perfis_publicos')
+        .where('perfil_completo', '==', true).limit(30).get();
+    }
+  }
+
   try {
-    const snap = await db.collection('usuarios')
-      .where('perfil_completo', '==', true)
-      .orderBy('data_adesao', 'desc')
-      .limit(30)
-      .get();
-
+    const snap = await consultar();
+    const docs = snap.docs.filter(d => d.id !== meuUid);
     scroll.innerHTML = '';
-    countEl.textContent = snap.size + ' membros';
+    countEl.textContent = docs.length + ' membros';
 
-    if (snap.empty) {
+    if (!docs.length) {
       scroll.innerHTML = '<span style="font-size:10px;color:var(--txt3);padding:12px 4px">Nenhum membro ainda.</span>';
       return;
     }
 
-    snap.docs.forEach((doc, i) => {
+    docs.forEach((doc, i) => {
       const u = doc.data();
       const uid = doc.id;
-
-      // Não mostra o próprio usuário
-      if (uid === meuUid) {
-        countEl.textContent = (snap.size - 1) + ' membros';
-        return;
-      }
-
-      const foto = u.foto_perfil || `https://api.dicebear.com/7.x/identicon/svg?seed=${uid}`;
+      const fallbackAv = `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(uid)}`;
+      const foto = u.foto_perfil || fallbackAv;
       const nome = u.username || 'pombito';
-      const saldo = u.saldo_atual ?? u.saldo ?? 500000;
-      const saldoFormatado = BRL(saldo);
+      const saldo = typeof u.patrimonio_total === 'number' ? u.patrimonio_total : 500000;
       const negativo = saldo < 500000;
 
       const card = document.createElement('a');
       card.className = 'membro-card';
-      card.href = `perfil.html?uid=${uid}`;
+      card.href = `perfil.html?uid=${encodeURIComponent(uid)}`;
       card.style.animationDelay = `${i * 0.05}s`;
       card.innerHTML = `
         <img class="membro-av" src="${escHtml(foto)}" alt=""
-          onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed=${uid}'">
+          onerror="this.src='${escHtml(fallbackAv)}'">
         <span class="membro-nome">@${escHtml(nome)}</span>
-        <span class="membro-saldo ${negativo ? 'negativo' : ''}">${saldoFormatado}</span>
+        <span class="membro-saldo ${negativo ? 'negativo' : ''}">${BRL(saldo)}</span>
       `;
       scroll.appendChild(card);
     });
 
   } catch(e) {
     console.warn('Erro ao carregar membros:', e);
-    // Tenta sem orderBy se índice não existir
-    try {
-      const snap = await db.collection('usuarios')
-        .where('perfil_completo', '==', true)
-        .limit(30)
-        .get();
-
-      scroll.innerHTML = '';
-      countEl.textContent = snap.size + ' membros';
-
-      snap.docs.forEach((doc, i) => {
-        const u = doc.data();
-        const uid = doc.id;
-        if (uid === meuUid) return;
-        const foto = u.foto_perfil || `https://api.dicebear.com/7.x/identicon/svg?seed=${uid}`;
-        const nome = u.username || 'pombito';
-        const saldo = u.saldo_atual ?? u.saldo ?? 500000;
-        const negativo = saldo < 500000;
-        const card = document.createElement('a');
-        card.className = 'membro-card';
-        card.href = `perfil.html?uid=${uid}`;
-        card.style.animationDelay = `${i * 0.05}s`;
-        card.innerHTML = `
-          <img class="membro-av" src="${escHtml(foto)}" alt=""
-            onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed=${uid}'">
-          <span class="membro-nome">@${escHtml(nome)}</span>
-          <span class="membro-saldo ${negativo?'negativo':''}">${BRL(saldo)}</span>
-        `;
-        scroll.appendChild(card);
-      });
-    } catch(e2) {
-      scroll.innerHTML = '<span style="font-size:10px;color:var(--txt3);padding:12px 4px">Erro ao carregar membros.</span>';
-    }
+    scroll.innerHTML = '<span style="font-size:10px;color:var(--txt3);padding:12px 4px">Erro ao carregar membros.</span>';
   }
 }
 
@@ -806,7 +788,12 @@ function initTimeline() {
       },
       err=>{
         skels.style.display='none';
-        if(err.code==='failed-precondition'||err.code==='unimplemented'){
+        if(err.code!=='failed-precondition'&&err.code!=='unimplemented'){
+          console.error('Feed:',err);
+          list.innerHTML=`<div class="empty"><span class="empty-ico">⚠️</span>Erro ao carregar o feed.</div>`;
+          return;
+        }
+        {
           db.collection('posts').limit(80).get()
             .then(snap=>{
               todosOsPosts=snap.docs.map(d=>({id:d.id,...d.data()}))

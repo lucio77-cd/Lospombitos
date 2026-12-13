@@ -171,23 +171,30 @@ async function finalizarCadastroPombito(user) {
       return;
     }
 
-    // Salva dados iniciais do membro (sem sobrescrever campos existentes)
-    await docRef.set({
+    // Dados básicos (seguro em conta nova ou existente)
+    const basico = {
       uid:                user.uid,
       nome:               user.displayName || "Pombito",
       email:              user.email,
       foto_google:        user.photoURL || null,
-      // Capital inicial da corretora simulada
-      saldo_disponivel:   500000.00,
-      saldo_investido:    0,
-      patrimonio_total:   500000.00,
-      rentabilidade_pct:  0,
-      // Perfil de investidor (preenchido no setup)
       perfil_investidor:  null,
-      // Controle
-      perfil_completo:    false,
-      data_adesao:        firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
+      perfil_completo:    false
+    };
+
+    if (docSnap.exists) {
+      // Conta existente: NÃO toca em saldo/patrimônio (só o servidor escreve)
+      await docRef.set(basico, { merge: true });
+    } else {
+      // Conta nova: capital inicial da corretora simulada
+      await docRef.set({
+        ...basico,
+        saldo_disponivel:   500000.00,
+        saldo_investido:    0,
+        patrimonio_total:   500000.00,
+        rentabilidade_pct:  0,
+        data_adesao:        firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
 
     window.location.href = "germinar.html";
 
@@ -202,6 +209,13 @@ async function finalizarCadastroPombito(user) {
 // 9. COMPLETAR PERFIL (germinar.html)
 //    Chamada quando o usuário salva username + foto.
 // ----------------------------------------------------------
+function gerarUsername(user) {
+  const base = (user.displayName || "pombito")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12) || "pombito";
+  return base + user.uid.slice(0, 4).toLowerCase();
+}
+
 async function germinarEsalvarPombito(dadosFicha) {
   const user = auth.currentUser;
 
@@ -218,11 +232,27 @@ async function germinarEsalvarPombito(dadosFicha) {
     const fotoPadrao = `https://api.dicebear.com/7.x/identicon/svg?seed=${user.uid}`;
     const fotoFinal  = user.photoURL || fotoPadrao;
 
-    await db.collection("usuarios").doc(user.uid).set({
+    // FIX: o username nunca era gravado — todos apareciam como "@pombito".
+    const uRef  = db.collection("usuarios").doc(user.uid);
+    const uSnap = await uRef.get();
+    const atual = uSnap.exists ? uSnap.data() : {};
+    const username = dadosFicha.username || atual.username || gerarUsername(user);
+
+    await uRef.set({
       ...dadosFicha,
+      username:        username,
       foto_perfil:     fotoFinal,
       perfil_completo: true,
       data_germina:    firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    // Vitrine pública (o que OUTROS membros podem ver: sem e-mail, sem posições)
+    await db.collection("perfis_publicos").doc(user.uid).set({
+      uid:             user.uid,
+      username:        username,
+      foto_perfil:     fotoFinal,
+      perfil_completo: true,
+      data_adesao:     atual.data_adesao || firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
     // Cria carteira no Firestore se não existir

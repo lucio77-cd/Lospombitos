@@ -29,6 +29,22 @@ async function buscarSerieBCB(indicador, dataInicioISO, dataFimISO) {
   const codigo = CODIGOS[indicador];
   if (!codigo) throw new Error(`Indicador BCB desconhecido: ${indicador}`);
 
+  // O BCB limita consultas de séries diárias (~10 anos por chamada). Divide em
+  // janelas de 5 anos e junta — senão o período 2015–hoje falhava/vinha cortado.
+  const JANELA_ANOS = 5;
+  const anoIni = Number(dataInicioISO.slice(0, 4));
+  const anoFim = Number(dataFimISO.slice(0, 4));
+  if (anoFim - anoIni >= JANELA_ANOS) {
+    const mapa = new Map();
+    for (let a = anoIni; a <= anoFim; a += JANELA_ANOS) {
+      const ini = a === anoIni ? dataInicioISO : `${a}-01-01`;
+      const fimAno = Math.min(a + JANELA_ANOS - 1, anoFim);
+      const fim = fimAno === anoFim ? dataFimISO : `${fimAno}-12-31`;
+      for (const p of await buscarSerieBCB(indicador, ini, fim)) mapa.set(p.data, p);
+    }
+    return [...mapa.values()].sort((x, y) => x.data.localeCompare(y.data));
+  }
+
   const dataInicial = paraFormatoBCB(dataInicioISO);
   const dataFinal    = paraFormatoBCB(dataFimISO);
 
