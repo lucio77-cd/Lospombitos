@@ -15,8 +15,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <script src="/pwa.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <style>
     :root {
       --bg:#f5f2fb; --bg2:#ffffff; --bg4:#ece0fa;
@@ -37,35 +36,36 @@
 
     .logo{font-family:var(--display);font-size:34px;letter-spacing:5px;display:flex;align-items:center;gap:8px;color:var(--txt);margin-bottom:4px}
     .logo-gem{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
-    .tagline{font-size:10px;letter-spacing:2px;color:var(--txt3);text-transform:uppercase;margin-bottom:32px}
+    .tagline{font-size:12px;letter-spacing:2px;color:var(--txt3);text-transform:uppercase;margin-bottom:32px}
 
     .card{width:100%;border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:28px 24px;box-shadow:0 8px 48px rgba(23,15,40,.08)}
     .card-titulo{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--txt);margin-bottom:6px}
     .card-desc{font-size:11.5px;color:var(--txt2);line-height:1.7;margin-bottom:22px}
     .card-desc strong{color:var(--gold);font-weight:500}
 
-    label{display:block;font-size:9px;letter-spacing:2px;color:var(--txt3);text-transform:uppercase;margin-bottom:8px}
+    label{display:block;font-size:11px;letter-spacing:2px;color:var(--txt3);text-transform:uppercase;margin-bottom:8px}
 
     #btn-principal{width:100%;height:50px;border:none;border-radius:9px;background:var(--blue);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:2.5px;cursor:pointer;transition:background .2s,opacity .2s;display:flex;align-items:center;justify-content:center;gap:10px}
     #btn-principal:hover:not(:disabled){background:var(--blue-lt)}
     #btn-principal:disabled{opacity:.5;cursor:not-allowed}
     #btn-principal img{width:15px;height:15px;background:#fff;border-radius:50%;padding:2px}
 
-    .card-nota{font-size:10px;color:var(--txt3);line-height:1.7;text-align:center;margin-top:16px}
+    .card-nota{font-size:12px;color:var(--txt3);line-height:1.7;text-align:center;margin-top:16px}
 
-    .msg-feedback{display:none;width:100%;max-width:380px;margin-top:14px;padding:12px 16px;border-radius:9px;font-family:var(--mono);font-size:10.5px;line-height:1.6;text-align:center}
+    .msg-feedback{display:none;width:100%;max-width:380px;margin-top:14px;padding:12px 16px;border-radius:9px;font-family:var(--mono);font-size:12px;line-height:1.6;text-align:center}
     .msg-ok  {display:block;background:var(--green-dim);color:var(--green);border:1px solid rgba(18,138,85,.25)}
     .msg-erro{display:block;background:var(--red-dim);color:var(--red);border:1px solid rgba(198,40,40,.25)}
     .msg-info{display:block;background:var(--gold-dim);color:#8a6d1f;border:1px solid rgba(201,150,46,.25)}
 
-    .rodape{margin-top:28px;font-size:9px;letter-spacing:2px;color:var(--txt3);opacity:.5}
+    .rodape{margin-top:28px;font-size:11px;letter-spacing:2px;color:var(--txt3);opacity:.5}
   </style>
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <div class="page">
   <div class="wrap">
 
-    <div class="logo">POMB<span style="color:var(--blue)">ITOS</span><span class="logo-gem"></span></div>
+    <div class="logo logo-grande"><span>Los Pombitos</span><span class="logo-gem"></span></div>
     <p class="tagline">Simulador de investimentos</p>
 
     <div class="card">

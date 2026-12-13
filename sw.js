@@ -14,12 +14,13 @@
 //  Ao publicar mudanças relevantes, aumente VERSAO pra renovar o cache.
 // ============================================================
 
-const VERSAO = 'pombitos-v1';
+const VERSAO = 'pombitos-v2';
 const CACHE_CASCO = `${VERSAO}-casco`;
 const CACHE_EXTERNO = `${VERSAO}-externo`;
 
 const CASCO = [
   '/offline.html',
+  '/app.css',
   '/manifest.webmanifest',
   '/pwa.js',
   '/auth.js',

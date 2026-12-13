@@ -15,8 +15,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <script src="/pwa.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <style>
     :root{
       --ink:#170f28;--sand:#f5f2fb;--shore:#e3d9f5;--wave:#5b2a99;--foam:#ece0fa;
@@ -25,11 +24,10 @@
     }
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     body{font-family:var(--sans);background:var(--sand);color:var(--ink);min-height:100dvh;padding-bottom:90px;overscroll-behavior:none}
-    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
     .hdr{position:sticky;top:0;z-index:100;background:var(--sand);border-bottom:1.5px solid var(--shore);padding:0 20px;height:58px;display:flex;align-items:center;gap:14px;backdrop-filter:blur(12px)}
     .btn-back{background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink);padding:4px}
     .hdr-title{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--ink);flex:1}
-    .hdr-edit{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--wave);background:var(--foam);border:none;border-radius:20px;padding:5px 12px;cursor:pointer}
+    .hdr-edit{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--wave);background:var(--foam);border:none;border-radius:20px;padding:5px 12px;cursor:pointer}
     .container{padding:16px 14px;max-width:640px;margin:0 auto}
     @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
     @keyframes shimmer{0%,100%{opacity:1}50%{opacity:.4}}
@@ -37,7 +35,7 @@
     /* ── Patrimônio card ── */
     .pat-card{background:var(--wave);background-image:linear-gradient(135deg,#6b34ad 0%,#3d1a70 55%,#170f28 100%);padding:22px;border-radius:20px;color:white;margin-bottom:14px;position:relative;overflow:hidden;animation:fadeUp .3s ease}
     .pat-card::before{content:'POMBITOS';position:absolute;right:-16px;top:50%;transform:translateY(-50%);font-family:var(--display);font-size:70px;color:rgba(255,255,255,.05);pointer-events:none;letter-spacing:-2px}
-    .pat-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;opacity:.7;margin-bottom:4px}
+    .pat-label{font-family:var(--mono);font-size:11px;letter-spacing:2px;opacity:.7;margin-bottom:4px}
     .pat-valor{font-family:var(--display);font-size:38px;letter-spacing:2px;line-height:1;margin-bottom:2px}
     .pat-rentab{font-family:var(--mono);font-size:11px;margin-bottom:14px}
     .pat-rentab.pos{color:#88ffbb}.pat-rentab.neg{color:#ffaaaa}
@@ -50,11 +48,11 @@
     .resultado-banner{border-radius:16px;padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;animation:fadeUp .35s ease}
     .resultado-banner.pos{background:linear-gradient(135deg,#d4f5e2,#b8f0d0);border:1.5px solid #128a5530}
     .resultado-banner.neg{background:linear-gradient(135deg,#ffd5ce,#ffc2b8);border:1.5px solid #c6282830}
-    .rb-left .rb-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;margin-bottom:4px}
+    .rb-left .rb-label{font-family:var(--mono);font-size:11px;letter-spacing:2px;margin-bottom:4px}
     .rb-left .rb-label.pos{color:var(--green)}.rb-left .rb-label.neg{color:var(--red)}
     .rb-valor{font-family:var(--display);font-size:30px;letter-spacing:1px}
     .rb-valor.pos{color:var(--green)}.rb-valor.neg{color:var(--red)}
-    .rb-sub{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+    .rb-sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
     .rb-pct{font-family:var(--display);font-size:26px;letter-spacing:1px}
     .rb-pct.pos{color:var(--green)}.rb-pct.neg{color:var(--red)}
 
@@ -66,23 +64,23 @@
     .chart-legend{display:flex;flex-direction:column;gap:5px;width:100%}
     .leg-item{display:flex;align-items:center;gap:6px}
     .leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
-    .leg-label{font-family:var(--mono);font-size:8px;color:var(--muted);flex:1}
-    .leg-pct{font-family:var(--mono);font-size:8px;font-weight:500;color:var(--ink)}
+    .leg-label{font-family:var(--mono);font-size:11px;color:var(--muted);flex:1}
+    .leg-pct{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--ink)}
 
     /* barras legenda */
     .bar-legend{display:flex;gap:14px;margin-top:8px}
-    .bar-leg-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;color:var(--muted)}
+    .bar-leg-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--muted)}
     .bar-leg-dot{width:10px;height:8px;border-radius:2px}
 
     /* ── Tabs e posições ── */
     .tabs{display:flex;gap:8px;margin-bottom:14px}
-    .tab-btn{flex:1;height:36px;font-family:var(--mono);font-size:9px;letter-spacing:1px;border-radius:20px;border:1.5px solid var(--shore);background:var(--card);color:var(--muted);cursor:pointer;transition:all .2s}
+    .tab-btn{flex:1;height:36px;font-family:var(--mono);font-size:11px;letter-spacing:1px;border-radius:20px;border:1.5px solid var(--shore);background:var(--card);color:var(--muted);cursor:pointer;transition:all .2s}
     .tab-btn.on{background:var(--wave);color:white;border-color:var(--wave)}
     .pos-card{background:var(--card);border:1.5px solid var(--shore);border-radius:var(--radius);padding:16px;margin-bottom:10px;animation:fadeUp .3s ease;transition:border-color .2s}
     .pos-card:hover{border-color:var(--foam)}
     .pos-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
     .pos-left .pos-ticker{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--wave)}
-    .pos-left .pos-tipo{font-family:var(--mono);font-size:8px;letter-spacing:1px;background:var(--foam);color:var(--wave);border-radius:20px;padding:2px 8px;display:inline-block;margin-top:3px}
+    .pos-left .pos-tipo{font-family:var(--mono);font-size:11px;letter-spacing:1px;background:var(--foam);color:var(--wave);border-radius:20px;padding:2px 8px;display:inline-block;margin-top:3px}
     .pos-right{text-align:right}
     .pos-valor{font-family:var(--display);font-size:20px;letter-spacing:1px;color:var(--ink)}
     .pos-rentab{font-family:var(--mono);font-size:11px;font-weight:500;margin-top:2px}
@@ -90,41 +88,41 @@
     .pos-resultado{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;margin-bottom:10px}
     .pos-resultado.pos{background:linear-gradient(135deg,#d4f5e2,#c8f0da);border:1px solid #128a5520}
     .pos-resultado.neg{background:linear-gradient(135deg,#ffd5ce,#ffc8bf);border:1px solid #c6282820}
-    .pr-left .pr-label{font-family:var(--mono);font-size:8px;letter-spacing:1.5px;margin-bottom:4px}
+    .pr-left .pr-label{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;margin-bottom:4px}
     .pr-label.pos{color:var(--green)}.pr-label.neg{color:var(--red)}
     .pr-valor{font-family:var(--display);font-size:22px;letter-spacing:1px}
     .pr-valor.pos{color:var(--green)}.pr-valor.neg{color:var(--red)}
     .pr-right{text-align:right}
     .pr-pct{font-family:var(--display);font-size:20px;letter-spacing:1px}
     .pr-pct.pos{color:var(--green)}.pr-pct.neg{color:var(--red)}
-    .pr-desde{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
+    .pr-desde{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
     .pos-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--shore);margin-bottom:10px}
     .pos-stat{display:flex;flex-direction:column;gap:2px}
-    .pos-stat-lbl{font-family:var(--mono);font-size:7px;letter-spacing:1.5px;color:var(--muted)}
+    .pos-stat-lbl{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--muted)}
     .pos-stat-val{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--ink)}
     .pos-actions{display:flex;gap:6px}
-    .btn-rel{flex:1;height:34px;background:var(--wave);color:white;border:none;border-radius:20px;font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer}
-    .btn-buy{flex:1;height:34px;background:var(--green);color:white;border:none;border-radius:20px;font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer}
-    .btn-sell{flex:1;height:34px;background:none;color:var(--red);border:1.5px solid var(--red);border-radius:20px;font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer;transition:all .2s}
+    .btn-rel{flex:1;height:34px;background:var(--wave);color:white;border:none;border-radius:20px;font-family:var(--mono);font-size:11px;letter-spacing:1px;cursor:pointer}
+    .btn-buy{flex:1;height:34px;background:var(--green);color:white;border:none;border-radius:20px;font-family:var(--mono);font-size:11px;letter-spacing:1px;cursor:pointer}
+    .btn-sell{flex:1;height:34px;background:none;color:var(--red);border:1.5px solid var(--red);border-radius:20px;font-family:var(--mono);font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .2s}
     .btn-sell:hover{background:var(--red);color:white}
     .hist-card{background:var(--card);border:1.5px solid var(--shore);border-radius:var(--radius);padding:14px 16px;margin-bottom:8px;animation:fadeUp .3s ease}
     .hist-row{display:flex;justify-content:space-between;align-items:center}
     .hist-left{display:flex;align-items:center;gap:10px}
-    .hist-pill{font-family:var(--mono);font-size:8px;letter-spacing:1px;border-radius:20px;padding:3px 9px}
+    .hist-pill{font-family:var(--mono);font-size:11px;letter-spacing:1px;border-radius:20px;padding:3px 9px}
     .hist-pill.c{background:#d4f5e2;color:var(--green)}.hist-pill.v{background:#ffd5ce;color:var(--red)}
     .hist-ticker{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--wave)}
-    .hist-info{font-size:10px;color:var(--muted);margin-top:2px}
+    .hist-info{font-size:12px;color:var(--muted);margin-top:2px}
     .hist-total{font-family:var(--mono);font-size:13px;font-weight:500;text-align:right}
-    .hist-data{font-size:9px;color:var(--muted);text-align:right;margin-top:2px}
+    .hist-data{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
     .skel{background:var(--card);border:1.5px solid var(--shore);border-radius:var(--radius);padding:16px;margin-bottom:10px}
     .sk-line{height:12px;border-radius:4px;background:var(--shore);animation:shimmer 1.4s infinite;margin-bottom:8px}
-    .empty{text-align:center;padding:50px 20px;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:1px}
+    .empty{text-align:center;padding:50px 20px;color:var(--muted);font-family:var(--mono);font-size:12px;letter-spacing:1px}
     .empty-ico{font-size:38px;margin-bottom:12px;display:block}
     .nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:rgba(240,235,227,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1.5px solid var(--shore);display:flex;justify-content:space-around;align-items:center;z-index:100}
     .ni{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 12px;border-radius:10px;transition:all .2s;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
     .ni:hover{background:var(--shore)}
     .ni-ico{font-size:20px;line-height:1}
-    .ni-lbl{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted)}
+    .ni-lbl{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--muted)}
     .ni.on .ni-lbl{color:var(--wave);font-weight:500}
 
     /* ══════════════════════════════════════════
@@ -139,16 +137,17 @@
     .positions-block{display:contents}
 
 </style>
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <div id="chart-tooltip" style="display:none;position:fixed;z-index:999;background:#170f28;color:#fff;font-family:'DM Mono',monospace;font-size:10.5px;line-height:1.6;padding:8px 11px;border-radius:8px;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.25);white-space:nowrap"></div>
   <aside class="sidebar">
-    <div class="sidebar-brand">POMBITOS</div>
+    <div class="sidebar-brand">Los Pombitos</div>
     <nav class="sidebar-nav">
-      <a class="sni" href="feed.html"><span class="sni-ico">🏠</span>FEED</a>
-      <a class="sni" href="investir.html"><span class="sni-ico">📈</span>INVESTIR</a>
-      <a class="sni on" href="carteira.html"><span class="sni-ico">💼</span>CARTEIRA</a>
-      <a class="sni" href="perfil.html"><span class="sni-ico">👤</span>PERFIL</a>
+      <a class="sni" href="feed.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Feed</a>
+      <a class="sni" href="investir.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>Investir</a>
+      <a class="sni on" href="carteira.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></span>Carteira</a>
+      <a class="sni" href="perfil.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>Perfil</a>
     </nav>
   </aside>
 
@@ -251,10 +250,10 @@
   </div>
 
   <nav class="nav">
-    <a class="ni" href="feed.html"><span class="ni-ico">🏠</span><span class="ni-lbl">FEED</span></a>
-    <a class="ni" href="investir.html"><span class="ni-ico">📈</span><span class="ni-lbl">INVESTIR</span></a>
-    <a class="ni on" href="carteira.html"><span class="ni-ico">💼</span><span class="ni-lbl">CARTEIRA</span></a>
-    <a class="ni" href="perfil.html"><span class="ni-ico">👤</span><span class="ni-lbl">PERFIL</span></a>
+    <a class="ni" href="feed.html"><span class="ni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="ni-lbl">Feed</span></a>
+    <a class="ni" href="investir.html"><span class="ni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="ni-lbl">Investir</span></a>
+    <a class="ni on" href="carteira.html"><span class="ni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></span><span class="ni-lbl">Carteira</span></a>
+    <a class="ni" href="perfil.html"><span class="ni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><span class="ni-lbl">Perfil</span></a>
   </nav>
   </div>
 

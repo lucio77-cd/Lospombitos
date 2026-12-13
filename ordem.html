@@ -15,17 +15,15 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <script src="/pwa.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <style>
     :root{--ink:#170f28;--sand:#f5f2fb;--shore:#e3d9f5;--wave:#5b2a99;--foam:#ece0fa;--sun:#c9962e;--coral:#ff5533;--muted:#756c86;--card:#ffffff;--green:#128a55;--red:#c62828;--radius:14px;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Bebas Neue',sans-serif}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     body{font-family:var(--sans);background:var(--sand);color:var(--ink);min-height:100dvh;padding-bottom:100px;overscroll-behavior:none}
-    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
     .hdr{position:sticky;top:0;z-index:100;background:var(--sand);border-bottom:1.5px solid var(--shore);padding:0 20px;height:58px;display:flex;align-items:center;gap:14px;backdrop-filter:blur(12px)}
     .btn-back{background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink);padding:4px}
     .hdr-title{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--ink);flex:1}
-    .mkt-badge{font-family:var(--mono);font-size:9px;letter-spacing:1px;border-radius:20px;padding:4px 10px;font-weight:500}
+    .mkt-badge{font-family:var(--mono);font-size:11px;letter-spacing:1px;border-radius:20px;padding:4px 10px;font-weight:500}
     .mkt-badge.open{background:#d4f5e2;color:var(--green)}
     .mkt-badge.closed{background:var(--shore);color:var(--muted)}
     .container{padding:20px 16px;max-width:640px;margin:0 auto}
@@ -39,7 +37,7 @@
     .cotacao-warn{
       display:none;background:#fff8d4;border:1.5px solid #f5c800;
       border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;
-      font-family:var(--mono);font-size:10px;letter-spacing:.5px;color:#7a6200;
+      font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:#7a6200;
       line-height:1.6;
     }
     .cotacao-warn.show{display:block}
@@ -62,13 +60,13 @@
     .tab.buy.on{background:var(--green);color:white}
     .tab.sell.on{background:var(--red);color:white}
     .card{background:var(--card);border:1.5px solid var(--shore);border-radius:var(--radius);padding:18px;margin-bottom:16px;animation:fadeUp .3s ease}
-    .field-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;display:block}
+    .field-label{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;display:block}
     .qtd-row{display:flex;align-items:center;gap:12px;margin-bottom:18px}
     .btn-qtd{width:40px;height:40px;border-radius:10px;background:var(--sand);border:1.5px solid var(--shore);font-size:20px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
     .btn-qtd:hover{border-color:var(--wave);color:var(--wave)}
     .qtd-input{flex:1;height:52px;text-align:center;background:var(--sand);border:1.5px solid var(--shore);border-radius:var(--radius);font-family:var(--display);font-size:28px;letter-spacing:2px;color:var(--ink);outline:none;transition:border-color .2s}
     .qtd-input:focus{border-color:var(--wave)}
-    .qtd-unit{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--muted);flex-shrink:0}
+    .qtd-unit{font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--muted);flex-shrink:0}
     .tipo-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
     .tipo-opt{border:1.5px solid var(--shore);border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .2s;background:var(--sand)}
     .tipo-opt:hover{border-color:var(--wave)}
@@ -80,9 +78,9 @@
     .price-limit-input{width:100%;height:48px;background:var(--sand);border:1.5px solid var(--shore);border-radius:var(--radius);font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--ink);padding:0 16px;outline:none;transition:border-color .2s}
     .price-limit-input:focus{border-color:var(--wave)}
     .saldo-box{background:linear-gradient(135deg,#f0f3ff,var(--card));border:1.5px solid var(--foam);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
-    .saldo-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:3px}
+    .saldo-label{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:3px}
     .saldo-valor{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--wave)}
-    .saldo-insuf{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--red);margin-top:2px;display:none}
+    .saldo-insuf{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--red);margin-top:2px;display:none}
     .saldo-insuf.show{display:block}
     .aviso-fechado{background:#fff8d4;border:1.5px solid #f5d800;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;display:none}
     .aviso-fechado.show{display:block}
@@ -94,7 +92,7 @@
     .resumo-title{font-family:var(--display);font-size:18px;letter-spacing:2px;color:var(--ink);margin-bottom:14px}
     .resumo-row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--shore)}
     .resumo-row:last-child{border-bottom:none}
-    .resumo-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.5px;color:var(--muted)}
+    .resumo-lbl{font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:var(--muted)}
     .resumo-val{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--ink)}
     .resumo-val.big{font-family:var(--display);font-size:18px;letter-spacing:1px;color:var(--wave)}
     .resumo-val.aguardando{color:var(--muted);font-style:italic;font-size:11px}
@@ -112,7 +110,7 @@
     .modal-handle{width:36px;height:4px;background:var(--shore);border-radius:2px;margin:0 auto 20px}
     .modal-title{font-family:var(--display);font-size:22px;letter-spacing:2px;margin-bottom:4px}
     .modal-title.buy{color:var(--green)}.modal-title.sell{color:var(--red)}
-    .modal-sub{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--muted);margin-bottom:20px}
+    .modal-sub{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--muted);margin-bottom:20px}
     .modal-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--shore);font-family:var(--mono);font-size:12px}
     .modal-row:last-child{border-bottom:none}
     .modal-row-lbl{color:var(--muted)}
@@ -137,6 +135,7 @@
     .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:white;font-family:var(--mono);font-size:12px;padding:10px 22px;border-radius:20px;opacity:0;transition:all .3s;pointer-events:none;z-index:9000;white-space:nowrap}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header class="hdr">
@@ -218,6 +217,7 @@
         <div class="qtd-row">
           <button class="btn-qtd" onclick="ajustarQtd(-1)">−</button>
           <input type="number" class="qtd-input" id="qtd" value="1" min="1" step="1" inputmode="decimal" oninput="updateResumo()">
+          <button class="btn-qtd" onclick="ajustarQtd(1)">+</button>
           <span class="qtd-unit" id="qtd-unit">cotas</span>
         </div>
 

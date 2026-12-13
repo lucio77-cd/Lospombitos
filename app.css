@@ -1,0 +1,111 @@
+/* ═══════════════════════════════════════════════════════════════
+   Los Pombitos — estilo compartilhado (inspirado no Facebook)
+   Carregado DEPOIS do <style> de cada página: sobrescreve só o
+   "chrome" (fonte, cabeçalho, cards, navegação). Cacheado pelo SW.
+   Paleta da marca preservada: roxo #5b2a99 / lavanda #f5f2fb.
+═══════════════════════════════════════════════════════════════ */
+
+/* ── Fonte do sistema: zero download, zero bloqueio de render ── */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:var(--font); --sans:var(--font); --serif:var(--font); --display:var(--font);
+  --fb-card:#fff;
+  --fb-shadow:0 1px 2px rgba(23,15,40,.14);
+  --fb-hover:#f0ebf8;
+  --fb-r:10px;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font)!important;font-size:15px;-webkit-font-smoothing:antialiased;text-rendering:optimizeSpeed}
+button,input,select,textarea{font-family:var(--font)}
+*{letter-spacing:0!important}
+
+/* ── Performance: nada de ruído em tela cheia nem blur ── */
+body::before{display:none!important;content:none!important;background:none!important}
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.post-card,.membro-card,.card,.pos-card,.chart-card{animation:none!important}
+
+/* peso de títulos/valores (antes dados pela fonte Bebas) */
+[class*="valor"],[class*="titulo"],[class*="title"],[class*="preco"],[class*="ticker"]:not(.ticker-wrap):not(.ticker-track):not(.ticker-item),
+.pat-valor,.rb-pct,.stat-val,.perf-resultado,.hero-nome,.logo,.sidebar-brand{font-weight:700}
+
+/* ── Cabeçalho: barra branca, sombra sutil ── */
+.hdr,.feed-header,.header{
+  background:#fff!important;border-bottom:0!important;
+  box-shadow:0 1px 2px rgba(23,15,40,.14)!important;
+  height:56px!important;
+}
+.hdr-title,.header-titulo,.logo{font-size:20px!important;font-weight:800;color:var(--blue,#5b2a99)!important}
+.logo span.blue{color:var(--blue,#5b2a99)}
+.logo-gem{box-shadow:none!important}
+
+/* ── Cards: brancos, cantos suaves, sem borda ── */
+.card,.pos-card,.chart-card,.hist-card,.perf-card,.posicao-box,.resumo-card,
+.relatorio-secao,.treemap-card,.stat-box,.lista-ativo,.ativo-card,.idx-card,
+.post-box,.post-card,.skel,.membro-skel{
+  background:var(--fb-card)!important;
+  border:0!important;border-radius:var(--fb-r)!important;
+  box-shadow:var(--fb-shadow)!important;
+}
+
+/* ── Navegação inferior (mobile) ── */
+.nav,.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;height:58px!important;
+  background:#fff!important;border-top:0!important;
+  box-shadow:0 -1px 2px rgba(23,15,40,.14)!important;
+  display:flex!important;justify-content:space-around!important;align-items:stretch!important;
+  padding:0!important;z-index:200;
+  padding-bottom:env(safe-area-inset-bottom)!important;height:calc(58px + env(safe-area-inset-bottom))!important;
+}
+.ni,.nav-a,.nav-item{
+  flex:1;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;
+  padding:0!important;border-radius:0!important;position:relative;color:#756c86!important;
+  text-decoration:none;-webkit-tap-highlight-color:transparent;transition:none!important;
+}
+.ni:hover,.nav-a:hover,.nav-item:hover{background:transparent!important}
+.ni:active,.nav-a:active,.nav-item:active{background:var(--fb-hover)!important}
+.ni-ico,.nav-ico,.nav-icon{display:flex;line-height:0;filter:none!important;transform:none!important}
+.ni-ico svg,.nav-ico svg,.nav-icon svg,.sni-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ni-lbl,.nav-lbl,.nav-label{font-size:11px!important;font-weight:600;color:inherit!important;text-transform:lowercase}
+.ni-lbl::first-letter,.nav-lbl::first-letter,.nav-label::first-letter{text-transform:uppercase}
+.ni.on,.nav-a.on,.nav-item.active-link{color:#5b2a99!important}
+.ni.on::before,.nav-a.on::before,.nav-item.active-link::before{content:'';position:absolute;top:0;left:20%;right:20%;height:3px;border-radius:0 0 3px 3px;background:#5b2a99}
+.ni.on svg,.nav-a.on svg,.nav-item.active-link svg{fill:rgba(91,42,153,.14)}
+
+/* ── Barra lateral (desktop) ── */
+.sidebar{display:none}
+@media (min-width:1000px){
+  .nav,.bottom-nav{display:none!important}
+  body{padding-bottom:24px!important;padding-left:260px}
+  .sidebar{
+    display:flex!important;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:260px;
+    padding:14px 8px;background:#fff;box-shadow:1px 0 2px rgba(23,15,40,.1);z-index:250;overflow-y:auto;
+  }
+  .sidebar-brand{font-size:24px;font-weight:800;color:#5b2a99;padding:6px 12px 14px}
+  .sidebar-nav{display:flex;flex-direction:column;gap:2px}
+  .sni{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;
+    font-size:16px;font-weight:600;color:#170f28;text-decoration:none;
+  }
+  .sni:hover{background:var(--fb-hover)}
+  .sni.on{color:#5b2a99;background:#ece0fa}
+  .sni-ico{display:flex;line-height:0;color:#5b2a99}
+  .hdr,.feed-header,.header{position:sticky}
+}
+
+/* ── Botões primários estilo FB ── */
+.btn-post,#btn-principal{border-radius:8px!important;font-weight:700}
+
+/* ── Rolagem suave e leve ── */
+html{scroll-behavior:auto}
+
+@media (min-width:1000px){ .header .logo{visibility:hidden} }
+
+/* ajustes por página */
+.header-logo{font-size:20px!important;font-weight:800;color:#5b2a99!important}
+.header-logo span{color:inherit!important}
+.rb-valor{font-size:24px!important}.rb-pct{font-size:22px!important}
+.pat-valor{font-size:34px!important}
+.section-title{font-size:17px!important;border-bottom:0!important}
+.qtd-input{min-width:0}.qtd-row>*{min-width:0}
+.logo-grande{font-size:34px!important}

@@ -15,8 +15,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <script src="/pwa.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 
   <style>
     :root {
@@ -366,15 +365,16 @@
 
     
   </style>
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <aside class="sidebar">
-    <div class="sidebar-brand">POMBITOS</div>
+    <div class="sidebar-brand">Los Pombitos</div>
     <nav class="sidebar-nav">
-      <a class="sni" href="feed.html"><span class="sni-ico">🏠</span>FEED</a>
-      <a class="sni on" href="investir.html"><span class="sni-ico">📈</span>INVESTIR</a>
-      <a class="sni" href="carteira.html"><span class="sni-ico">💼</span>CARTEIRA</a>
-      <a class="sni" href="perfil.html"><span class="sni-ico">👤</span>PERFIL</a>
+      <a class="sni" href="feed.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Feed</a>
+      <a class="sni on" href="investir.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>Investir</a>
+      <a class="sni" href="carteira.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></span>Carteira</a>
+      <a class="sni" href="perfil.html"><span class="sni-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>Perfil</a>
     </nav>
   </aside>
 
@@ -528,20 +528,20 @@
   <!-- BOTTOM NAV -->
   <nav class="bottom-nav">
   <a class="nav-item" href="feed.html">
-    <span class="nav-icon">🏠</span>
-    <span class="nav-label">FEED</span>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+    <span class="nav-label">Feed</span>
   </a>
   <a class="nav-item active-link" href="investir.html">
-    <span class="nav-icon">📈</span>
-    <span class="nav-label">INVESTIR</span>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+    <span class="nav-label">Investir</span>
   </a>
   <a class="nav-item" href="carteira.html">
-    <span class="nav-icon">💼</span>
-    <span class="nav-label">CARTEIRA</span>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></span>
+    <span class="nav-label">Carteira</span>
   </a>
   <a class="nav-item" href="perfil.html">
-    <span class="nav-icon">👤</span>
-    <span class="nav-label">PERFIL</span>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+    <span class="nav-label">Perfil</span>
   </a>
   </nav>
   </div>
@@ -551,7 +551,6 @@
   <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
   <script src="firebase.js"></script>
-  <script src="auth.js"></script>
   <script src="mercado-api.js"></script>
   <script src="glossario.js"></script>
 
