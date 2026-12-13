@@ -1,10 +1,10 @@
 // ============================================================
 //  api/brapi-proxy.js — Proxy pra brapi.dev
 //
-//  FIX: mercado-api.js tinha o token da brapi ('dxg6v14WGQmfM1t9Hdms17')
-//  hardcoded no client — qualquer um via DevTools podia copiar e usar
-//  sua cota paga. Igual foi feito com Gemini/Anthropic: o token agora
-//  só existe aqui no servidor (BRAPI_TOKEN na Vercel).
+//  FIX: o token da brapi ficava hardcoded no client — qualquer um via
+//  DevTools podia copiar e usar sua cota paga. Igual foi feito com
+//  Gemini/Anthropic: o token agora só existe aqui no servidor
+//  (BRAPI_TOKEN na Vercel). NUNCA escreva o token em código/comentário.
 //
 //  Não exige login — é só cotação pública de mercado, sem dado sensível
 //  do usuário — mas o token some do client de qualquer forma.

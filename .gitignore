@@ -1,0 +1,20 @@
+# dependências
+node_modules/
+
+# segredos — NUNCA comitar
+.env
+.env.*
+*.pem
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# Vercel
+.vercel/
+
+# ETL: estado local de execução
+etl/.checkpoint-*.json
+
+# SO / editor
+.DS_Store
+.vscode/
+.idea/
