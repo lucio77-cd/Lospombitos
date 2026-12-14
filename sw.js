@@ -14,7 +14,7 @@
 //  Ao publicar mudanças relevantes, aumente VERSAO pra renovar o cache.
 // ============================================================
 
-const VERSAO = 'pombitos-v6';
+const VERSAO = 'pombitos-v7';
 const CACHE_CASCO = `${VERSAO}-casco`;
 const CACHE_EXTERNO = `${VERSAO}-externo`;
 
@@ -34,6 +34,8 @@ const CASCO = [
   '/icons/apple-touch-icon.png',
   '/login.html',
   '/feed.html',
+  '/pombal.html',
+  '/pombal-engine.js',
   '/investir.html',
   '/carteira.html',
   '/perfil.html',

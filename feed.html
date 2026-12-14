@@ -68,6 +68,10 @@
     .offline-banner.show{display:block}
     @media (max-width:520px){.idx-grid{grid-template-columns:1fr 1fr}}
 
+    .jogo-card{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;border-radius:10px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#6b34ad,#3d1a70 70%,#170f28);box-shadow:0 1px 2px rgba(23,15,40,.2)}
+    .jogo-ico{font-size:30px;line-height:1}
+    .jogo-txt{flex:1;min-width:0}.jogo-txt b{display:block;font-size:16px}.jogo-txt small{display:block;font-size:12px;opacity:.8}
+    .jogo-nv{background:rgba(255,255,255,.18);font-size:13px;font-weight:700;padding:6px 12px;border-radius:16px;white-space:nowrap}
     /* composer */
     .post-box{padding:12px;margin-bottom:10px}
     .post-row{display:flex;gap:10px;align-items:center}
@@ -217,6 +221,11 @@
   <div id="ptr">↻ ATUALIZANDO</div>
 
   <!-- Índices -->
+  <a class="jogo-card" href="pombal.html">
+    <span class="jogo-ico">🕊️</span>
+    <span class="jogo-txt"><b>Pombal Feliz</b><small>Jogue e aprenda a investir — funciona offline</small></span>
+    <span class="jogo-nv" id="jogo-nv">Jogar</span>
+  </a>
   <div class="idx-grid">
     <div class="idx-card">
       <div class="idx-name">IBOVESPA</div>
@@ -751,6 +760,7 @@ async function sair() {
 }
 
 /* ── INIT ── */
+try{const j=JSON.parse(localStorage.getItem('pombal_perfil')||'null');if(j&&j.nivel)document.getElementById('jogo-nv').textContent='⭐ Nv '+j.nivel}catch(e){}
 pintarCache(); // primeira pintura instantânea (antes mesmo do Firebase responder)
 
 firebase.auth().onAuthStateChanged(async user => {

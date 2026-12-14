@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Pombal Feliz — Los Pombitos</title>
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#5b2a99">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pombitos">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <script src="/pwa.js" defer></script>
+  <style>
+    :root{
+      --blue:#5b2a99; --blue-lt:#8b5fc4; --blue-dim:#ece0fa; --bg:#f5f2fb; --txt:#170f28; --txt2:#756c86; --line:#e3d9f5;
+      --gold:#c9962e; --green:#128a55; --red:#c62828;
+      --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    body{font-family:var(--font);color:var(--txt);background:linear-gradient(180deg,#e9defa 0%,#f5f2fb 28%,#d9f1d3 62%,#bfe6b5 100%);
+      overscroll-behavior:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;min-height:100dvh;
+      padding-bottom:env(safe-area-inset-bottom)}
+    button{font-family:inherit;cursor:pointer}
+
+    .top{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px;background:#fff;box-shadow:0 1px 2px rgba(23,15,40,.14);position:sticky;top:0;z-index:20}
+    .back{width:38px;height:38px;border-radius:50%;border:0;background:var(--blue-dim);color:var(--blue);font-size:20px;display:grid;place-items:center;text-decoration:none}
+    .tit{flex:1;font-size:20px;font-weight:800;color:var(--blue)}
+    .nivel{border:0;background:var(--blue-dim);color:var(--blue);font-weight:700;font-size:13px;padding:7px 12px;border-radius:20px}
+
+    .stats{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;padding:10px 12px 4px;max-width:520px;width:100%;margin:0 auto}
+    .pill{background:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 1px 2px rgba(23,15,40,.14)}
+    .pill small{display:block;font-size:11px;font-weight:600;color:var(--txt2)}
+    .pill b{font-size:17px;font-weight:800}
+    .pill b.rust{color:var(--gold)}
+    .dia-bar{height:6px;border-radius:3px;background:var(--blue-dim);margin-top:6px;overflow:hidden}
+    .dia-bar i{display:block;height:100%;width:0;background:var(--blue-lt);border-radius:3px}
+
+    .campo{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 12px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:440px}
+    .cell{position:relative;aspect-ratio:1/1.08;background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.9);border-radius:18px;padding:0;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;box-shadow:0 2px 0 rgba(91,42,153,.12)}
+    .cell:active{transform:scale(.97)}
+    .cell svg{width:100%;height:auto;flex:1;min-height:0}
+    .cell .lbl{font-size:11px;font-weight:700;color:var(--txt);background:rgba(255,255,255,.9);width:100%;padding:3px 2px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cell.lock{background:rgba(255,255,255,.35);border-style:dashed;border-color:rgba(91,42,153,.35);justify-content:center;gap:4px;color:var(--blue);font-weight:700}
+    .cell.lock .big{font-size:26px}
+    .cell.ready{animation:pulso 1.2s ease-in-out infinite;border-color:var(--gold)}
+    .cell.ready .lbl{background:var(--gold);color:#fff}
+    .cell.bad .lbl{background:#8d6e63;color:#fff}
+    .badge{position:absolute;top:4px;right:4px;font-size:18px;animation:pulso 1s ease-in-out infinite}
+    @keyframes pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    .cell.ready svg{animation:bob 1.2s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+    .dock{display:flex;gap:8px;justify-content:center;padding:8px 12px 12px;max-width:520px;width:100%;margin:0 auto}
+    .dock button{flex:1;background:#fff;border:0;border-radius:14px;padding:10px 4px;font-size:12px;font-weight:700;color:var(--blue);box-shadow:0 1px 2px rgba(23,15,40,.14);display:flex;flex-direction:column;align-items:center;gap:2px}
+    .dock button span{font-size:22px;line-height:1}
+    .dock button:active{background:var(--blue-dim)}
+
+    /* modais */
+    .ov{position:fixed;inset:0;background:rgba(23,15,40,.45);display:none;align-items:flex-end;justify-content:center;z-index:100}
+    .ov.on{display:flex}
+    .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto;animation:sobe .18s ease-out}
+    @keyframes sobe{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+    .sheet h2{font-size:19px;font-weight:800;margin-bottom:4px;color:var(--blue)}
+    .sheet p.sub{font-size:14px;color:var(--txt2);margin-bottom:12px;line-height:1.4}
+    .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:0;border-radius:14px;padding:10px 12px;margin-bottom:8px;color:var(--txt)}
+    .opt:disabled{opacity:.45}
+    .opt svg{width:54px;height:54px;flex-shrink:0}
+    .opt b{display:block;font-size:16px}
+    .opt em{display:block;font-style:normal;font-size:12px;color:var(--blue);font-weight:700;margin:1px 0}
+    .opt small{display:block;font-size:13px;color:var(--txt2);line-height:1.3}
+    .opt .preco{margin-left:auto;font-weight:800;font-size:15px;white-space:nowrap}
+    .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;margin-top:8px;background:var(--blue);color:#fff}
+    .btn.alt{background:var(--blue-dim);color:var(--blue)}
+    .btn.red{background:#ffd5ce;color:var(--red)}
+    .btn:disabled{opacity:.4}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+    .info div{background:var(--bg);border-radius:12px;padding:8px 10px}
+    .info small{display:block;font-size:11px;font-weight:600;color:var(--txt2)}
+    .info b{font-size:16px}
+    .up{color:var(--green)}.dn{color:var(--red)}
+
+    .sabio{align-items:center;padding:16px}
+    .balao{background:#fff;border-radius:22px;max-width:420px;width:100%;padding:16px;animation:sobe .18s ease-out;box-shadow:0 8px 30px rgba(23,15,40,.3)}
+    .balao .quem{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+    .balao .quem svg{width:64px;height:64px;flex-shrink:0}
+    .balao .quem b{font-size:16px;color:var(--blue)}
+    .balao .quem small{display:block;color:var(--txt2);font-size:12px}
+    .balao h3{font-size:17px;margin-bottom:6px}
+    .balao p{font-size:15px;line-height:1.5;color:var(--txt)}
+    .balao .dica{margin-top:10px;background:var(--blue-dim);border-radius:12px;padding:9px 11px;font-size:13px;color:var(--blue);font-weight:600}
+
+    .conq{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+    .conq:last-child{border-bottom:0}
+    .conq .i{font-size:26px;width:36px;text-align:center}
+    .conq.off{opacity:.4;filter:grayscale(1)}
+    .conq b{display:block;font-size:15px}.conq small{color:var(--txt2);font-size:12px}
+
+    #toasts{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:200;pointer-events:none}
+    .toast{background:var(--txt);color:#fff;font-size:14px;font-weight:600;padding:9px 16px;border-radius:20px;max-width:90%;text-align:center;animation:sobe .2s ease-out}
+    .toast.ok{background:var(--green)}.toast.ruim{background:var(--red)}.toast.conq{background:var(--gold)}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="feed.html" aria-label="Voltar ao feed">←</a>
+    <div class="tit">Pombal Feliz</div>
+    <button class="nivel" id="btn-nivel">Nv 1</button>
+  </header>
+
+  <section class="stats">
+    <div class="pill"><small>🪙 Bolso</small><b id="st-moedas">0</b></div>
+    <div class="pill"><small>🏚️ Celeiro</small><b id="st-celeiro">0</b></div>
+    <div class="pill"><small id="st-dia">📅 Dia 1</small><b id="st-pat" style="font-size:14px"></b><div class="dia-bar"><i id="dia-prog"></i></div></div>
+  </section>
+
+  <main class="campo"><div class="grid" id="grid"></div></main>
+
+  <footer class="dock">
+    <button id="b-celeiro"><span>🏚️</span>Celeiro</button>
+    <button id="b-dia"><span>⏩</span>Passar o dia</button>
+    <button id="b-conq"><span>🏆</span>Conquistas</button>
+    <button id="b-sabio"><span>🕊️</span>Sábio</button>
+  </footer>
+
+  <div class="ov" id="ov-sheet"><div class="sheet" id="sheet"></div></div>
+  <div class="ov sabio" id="ov-sabio"><div class="balao" id="balao"></div></div>
+  <div id="toasts"></div>
+
+  <script src="/pombal-engine.js"></script>
+  <script>
+'use strict';
+const E = window.PombalEngine;
+const SAVE = 'pombal_save_v1';
+let S;
+
+/* ── salvar / carregar ─────────────────────────────────────── */
+function carregar() {
+  try { const j = JSON.parse(localStorage.getItem(SAVE)); if (j && j.v === 1 && Array.isArray(j.plots)) return j; } catch (e) {}
+  return null;
+}
+function salvar() {
+  try {
+    localStorage.setItem(SAVE, JSON.stringify(S));
+    const n = E.nivelDeXp(S.xp);
+    localStorage.setItem('pombal_perfil', JSON.stringify({
+      nivel: n, titulo: E.tituloDeNivel(n), conquistas: Object.keys(S.conq).length,
+      total: Object.keys(E.CONQUISTAS).length, patrimonio: Math.round(E.patrimonio(S)), em: Date.now(),
+    }));
+  } catch (e) {}
+}
+
+/* ── arte (SVG fofo, sem imagens) ──────────────────────────── */
+const SOLO = '<ellipse cx="50" cy="84" rx="40" ry="13" fill="#9a6a47"/><ellipse cx="50" cy="80" rx="36" ry="10.5" fill="#b8825a"/>';
+const ROSTO = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="-5" cy="0" r="1.9" fill="#3a2418"/><circle cx="5" cy="0" r="1.9" fill="#3a2418"/><path d="M-3 4 Q0 7.5 3 4" stroke="#3a2418" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="-9" cy="3.5" r="2.2" fill="#ff9aa8" opacity=".7"/><circle cx="9" cy="3.5" r="2.2" fill="#ff9aa8" opacity=".7"/></g>`;
+const BROTO = '<path d="M50 80 C50 72 50 66 50 62" stroke="#4aa35a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="62" rx="10" ry="5.5" fill="#6cc27a" transform="rotate(-28 42 62)"/><ellipse cx="58" cy="60" rx="10" ry="5.5" fill="#6cc27a" transform="rotate(28 58 60)"/>';
+const SPRITES = {
+  vazio: SOLO,
+  1: SOLO + BROTO,
+  trigo2: SOLO + '<g stroke="#5fb36b" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M36 80 Q35 62 33 48"/><path d="M50 80 Q50 58 50 40"/><path d="M64 80 Q65 62 67 48"/></g><g fill="#9bd36f"><ellipse cx="33" cy="46" rx="4" ry="7"/><ellipse cx="50" cy="38" rx="4.5" ry="8"/><ellipse cx="67" cy="46" rx="4" ry="7"/></g>',
+  trigo3: SOLO + '<g stroke="#d9a62e" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M34 80 Q32 62 30 44"/><path d="M50 80 Q50 56 50 30"/><path d="M66 80 Q68 62 70 44"/></g><g fill="#f2c94c"><ellipse cx="30" cy="40" rx="5" ry="9"/><ellipse cx="50" cy="26" rx="6" ry="10"/><ellipse cx="70" cy="40" rx="5" ry="9"/><ellipse cx="50" cy="52" rx="13" ry="14"/></g>' + ROSTO(50, 50),
+  pomar2: SOLO + '<rect x="46" y="52" width="8" height="30" rx="3" fill="#8d5a36"/><circle cx="50" cy="44" r="18" fill="#6cc27a"/><circle cx="40" cy="50" r="11" fill="#5fb36b"/><circle cx="60" cy="50" r="11" fill="#5fb36b"/>',
+  pomar3: SOLO + '<rect x="45" y="56" width="10" height="28" rx="3" fill="#8d5a36"/><circle cx="50" cy="38" r="25" fill="#6cc27a"/><circle cx="34" cy="48" r="14" fill="#5fb36b"/><circle cx="66" cy="48" r="14" fill="#5fb36b"/><g fill="#e5483f"><circle cx="34" cy="38" r="4.2"/><circle cx="66" cy="36" r="4.2"/><circle cx="52" cy="22" r="4.2"/><circle cx="58" cy="52" r="4.2"/></g>' + ROSTO(50, 40, 1.15),
+  abobora2: SOLO + '<path d="M62 72 Q72 66 76 56" stroke="#4aa35a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="14" ry="12" fill="#8fcf6f"/><ellipse cx="50" cy="66" rx="6" ry="12" fill="#7bc05c"/><rect x="48" y="52" width="4" height="7" rx="2" fill="#4aa35a"/>',
+  abobora3: SOLO + '<ellipse cx="50" cy="58" rx="28" ry="23" fill="#f08a24"/><ellipse cx="36" cy="58" rx="12" ry="22" fill="#f59a3a"/><ellipse cx="64" cy="58" rx="12" ry="22" fill="#f59a3a"/><ellipse cx="50" cy="58" rx="9" ry="23" fill="#e87d16"/><rect x="47" y="30" width="6" height="10" rx="3" fill="#4aa35a"/><path d="M53 33 Q64 28 66 36" stroke="#4aa35a" stroke-width="2.5" fill="none" stroke-linecap="round"/>' + ROSTO(50, 58, 1.4),
+  estragada: SOLO + '<ellipse cx="50" cy="62" rx="26" ry="19" fill="#8d7b6f"/><ellipse cx="38" cy="62" rx="10" ry="18" fill="#9a887c"/><ellipse cx="62" cy="62" rx="10" ry="18" fill="#9a887c"/><rect x="47" y="40" width="6" height="8" rx="3" fill="#6d5c52"/><g stroke="#3a2418" stroke-width="2.2" stroke-linecap="round"><path d="M38 56l6 6M44 56l-6 6M56 56l6 6M62 56l-6 6"/><path d="M42 72 Q50 66 58 72" fill="none"/></g>',
+};
+function sprite(p) {
+  if (!p) return SPRITES.vazio;
+  const st = E.estagio(p, S.dia);
+  if (p.t === 'abobora' && p.estragou) return SPRITES.estragada;
+  if (st === 1) return SPRITES[1];
+  return SPRITES[p.t + st];
+}
+const svg = inner => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+const SABIO = svg('<ellipse cx="50" cy="90" rx="22" ry="5" fill="#000" opacity=".1"/><path d="M20 62 Q18 28 48 24 Q80 22 80 56 Q80 84 50 86 Q24 86 20 62Z" fill="#fff" stroke="#5b2a99" stroke-width="3"/><path d="M62 52 Q82 48 86 70 Q74 84 58 78Z" fill="#c8b0ea" stroke="#5b2a99" stroke-width="2.5"/><path d="M20 50 L6 56 L20 62Z" fill="#f2a23a"/><circle cx="36" cy="46" r="8" fill="#fff" stroke="#3d1a70" stroke-width="2.4"/><circle cx="56" cy="44" r="8" fill="#fff" stroke="#3d1a70" stroke-width="2.4"/><path d="M44 46 H48" stroke="#3d1a70" stroke-width="2.4"/><circle cx="37" cy="47" r="3" fill="#170f28"/><circle cx="57" cy="45" r="3" fill="#170f28"/><path d="M40 16 L50 8 L60 16 L50 24Z" fill="#3d1a70"/><path d="M50 24 V30" stroke="#c9962e" stroke-width="2.5"/>');
+
+/* ── util ──────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const M = n => Math.round(n * 10) / 10 % 1 === 0 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg, cls) {
+  const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = msg;
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 3200);
+  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+}
+
+/* ── lições do Pombo Sábio (cada uma aparece uma vez) ──────── */
+const LICOES = {
+  intro1: ['Bem-vindo ao Pombal Feliz! 🕊️', 'Eu sou o Pombo Sábio. Aqui você cuida de uma fazenda e, sem perceber, aprende como funciona o mundo dos investimentos. As moedas do jogo são de mentirinha: pode errar à vontade!', 'Investir é colocar seu dinheiro para trabalhar para você.'],
+  intro2: ['Como jogar', 'Toque num canteiro vazio para plantar. As plantas crescem com o tempo, mesmo com o app fechado, e depois você colhe. Cada tipo de planta é como um tipo de investimento de verdade.', 'Cada dia do jogo dura 3 minutos reais.'],
+  plantou_trigo: ['Trigo = Renda fixa 🌾', 'No mundo real, a renda fixa (como o Tesouro Selic) é o trigo: cresce devagar, mas é bem previsível. Você sabe mais ou menos quanto vai colher.', 'Menos risco, retorno mais modesto.'],
+  plantou_pomar: ['Pomar = Ações 🌳', 'Ações são pedacinhos de empresas. Como uma árvore, demoram a crescer, dão frutos de vez em quando (os dividendos) e o valor da árvore sobe e desce no caminho.', 'Quem tem paciência costuma se dar bem.'],
+  plantou_abobora: ['Abóbora = Aposta de alto risco 🎃', 'Cripto e apostas parecidas são como a abóbora gigante: pode render muito… ou estragar tudo. O retorno não é garantido só porque o risco é alto.', 'Planta só o que você aceita perder.'],
+  amadureceu: ['Está pronto! ✨', 'Plantas prontas ficam brilhando. Toque nelas para colher. Colher é transformar o investimento de volta em moedas.', 'Resultado = o que colheu − o que investiu.'],
+  colheu: ['Primeira colheita! 🌾', 'Você viu seu dinheiro render. Agora tem uma escolha: gastar, guardar ou plantar de novo.', 'Quem planta de novo faz o dinheiro crescer em cima do dinheiro.'],
+  replantou: ['Juros compostos! 🔁', 'Ao replantar o que colheu, você planta mais sementes na próxima vez. É o que se chama de juros compostos: rendimento que rende. Parece pouco no começo, mas vira bola de neve com o tempo.', 'Tempo + reinvestir = o segredo.'],
+  ferrugem: ['Ferrugem nas moedas 🪙', 'Moedas paradas no bolso vão enferrujando um pouquinho por dia. É a inflação: com o tempo, o dinheiro parado compra cada vez menos coisas.', 'Dinheiro parado perde valor. Plantar ou guardar no celeiro protege.'],
+  celeiro_guardou: ['O Celeiro é sua reserva 🏚️', 'A reserva de emergência é um dinheiro guardado para imprevistos, em algo seguro e que dá para usar rápido. Aqui ele não enferruja e ainda rende um pouquinho todo dia.', 'Regra de ouro: monte sua reserva antes de arriscar.'],
+  fruto: ['Frutos = Dividendos 🍎', 'Algumas empresas dividem parte do lucro com quem tem ações: são os dividendos. Seu pomar maduro dá frutos de tempos em tempos e você ainda fica com a árvore!', 'Toque no pomar para colher os frutos.'],
+  chuva: ['Dia de chuva boa 🌧️', 'O mercado teve um dia bom e seu pomar valorizou. Mas atenção: dias bons não duram para sempre, e dias ruins também passam.', 'Não se empolgue demais nem se desespere.'],
+  geada: ['Geada! ❄️', 'O mercado caiu e o valor do pomar baixou. Isso se chama volatilidade e é normal! O prejuízo só vira de verdade se você vender na queda. Quem tem paciência costuma ver a árvore se recuperar.', 'Não venda por susto.'],
+  praga: ['Praga no canteiro! 🐛', 'A praga atacou o canteiro mais valioso. Se você tivesse todos os ovos na mesma cesta, perderia muito mais. Diversificar é espalhar o dinheiro em coisas diferentes para que um problema não derrube tudo.', 'Não coloque tudo no mesmo canteiro.'],
+  imprevisto_ok: ['Imprevisto resolvido! 🛡️', 'O trator quebrou, mas você tinha reserva no celeiro e pagou sem sofrer. É exatamente para isso que serve a reserva de emergência.', 'Reserva bem montada = tranquilidade.'],
+  imprevisto_ruim: ['Aconteceu um imprevisto… 🚜', 'O trator quebrou e você não tinha reserva suficiente. Foi preciso vender plantas às pressas, com desconto. Sem reserva, qualquer imprevisto força você a vender na hora errada.', 'Monte o celeiro primeiro!'],
+  estragou: ['A abóbora estragou 🎃', 'Alto risco significa que pode dar errado, e dá. Quem investe tudo numa coisa só arrisca perder quase tudo. Quem diversifica sobrevive a esses dias.', 'Risco alto não é o mesmo que lucro alto.'],
+  vendeu_cedo: ['Vendeu antes da hora? 🌳', 'Ações são para o longo prazo. Vendendo a árvore antes de amadurecer, você perde os frutos que ela daria e pode ficar no prejuízo.', 'Paciência costuma valer a pena.'],
+  vizinhos: ['Os vizinhos ajudaram 🤝', 'Sua fazenda ficou sem nada, então os vizinhos deram uma forcinha. No jogo você sempre pode recomeçar. Na vida real é bem mais difícil, por isso vale aprender aqui!', 'Comece pequeno e com calma.'],
+};
+let fila = [], mostrando = false;
+function licao(id) {
+  if (S.vistas[id] || !LICOES[id]) return false;
+  S.vistas[id] = 1; S.xp += 5; fila.push(id); proxima(); return true;
+}
+function proxima() {
+  if (mostrando || !fila.length) return;
+  mostrando = true;
+  const id = fila.shift(), [t, p, d] = LICOES[id];
+  $('balao').innerHTML = `<div class="quem">${SABIO}<div><b>Pombo Sábio</b><small>dica de investidor</small></div></div><h3>${esc(t)}</h3><p>${esc(p)}</p>${d ? `<div class="dica">💡 ${esc(d)}</div>` : ''}<button class="btn" id="ok-sabio">Entendi!</button>`;
+  $('ov-sabio').classList.add('on');
+  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; salvar(); setTimeout(proxima, 120); };
+}
+
+/* ── eventos do motor → toasts + lições ────────────────────── */
+let nivelAnt = 1;
+function tratar(evs) {
+  for (const e of evs) {
+    switch (e.tipo) {
+      case 'plantou': licao('plantou_' + e.t); break;
+      case 'amadureceu': licao('amadureceu'); if (e.estragou) { toast('🎃 Uma abóbora estragou…', 'ruim'); licao('estragou'); } break;
+      case 'colheu': toast(`🌾 Colheu ${M(e.v)} 🪙 (${e.v >= e.inv ? '+' : ''}${M(e.v - e.inv)})`, e.v >= e.inv ? 'ok' : 'ruim'); licao('colheu'); break;
+      case 'replantou': licao('replantou'); break;
+      case 'frutos': toast(`🍎 +${M(e.v)} 🪙 de frutos`, 'ok'); licao('fruto'); break;
+      case 'fruto': toast('🍎 Seu pomar deu frutos!'); licao('fruto'); break;
+      case 'vendeu': toast(`Vendeu o pomar por ${M(e.v)} 🪙`); if (e.dias < 5) licao('vendeu_cedo'); break;
+      case 'ferrugem': licao('ferrugem'); break;
+      case 'celeiro_guardou': licao('celeiro_guardou'); break;
+      case 'chuva': toast('🌧️ Chuva boa: o pomar valorizou', 'ok'); licao('chuva'); break;
+      case 'geada': toast('❄️ Geada! O pomar desvalorizou', 'ruim'); licao('geada'); break;
+      case 'praga': toast(`🐛 Praga! −${M(e.perda)} 🪙 no canteiro mais valioso`, 'ruim'); licao('praga'); break;
+      case 'imprevisto':
+        if (e.forcada) { toast(`🚜 Imprevisto de ${e.custo} 🪙: plantas vendidas às pressas!`, 'ruim'); licao('imprevisto_ruim'); }
+        else { toast(`🚜 Imprevisto de ${e.custo} 🪙 pago${e.doCeleiro >= e.custo ? ' pelo celeiro' : ''}`, e.doCeleiro >= e.custo ? 'ok' : ''); if (e.doCeleiro >= e.custo) licao('imprevisto_ok'); }
+        break;
+      case 'vizinhos': toast('🤝 Os vizinhos ajudaram com 40 🪙'); licao('vizinhos'); break;
+      case 'conquista': { const c = E.CONQUISTAS[e.id]; toast(`🏆 Conquista: ${c.nome}`, 'conq'); break; }
+    }
+  }
+  const n = E.nivelDeXp(S.xp);
+  if (n > nivelAnt) { toast(`⭐ Nível ${n} — ${E.tituloDeNivel(n)}!`, 'conq'); nivelAnt = n; }
+}
+
+/* ── desenho ───────────────────────────────────────────────── */
+function rotulo(p) {
+  if (!p) return 'Plantar';
+  const T = E.TIPOS[p.t];
+  if (p.t === 'pomar') return p.frutas > 0 ? `🍎 ${M(p.frutas)}` : (p.pronto ? `🪙 ${M(p.val)}` : `${Math.max(0, T.dias - (S.dia - p.d0))}d`);
+  if (p.pronto) return `🪙 ${M(p.val)}`;
+  return `${Math.max(0, T.dias - (S.dia - p.d0))} dia${T.dias - (S.dia - p.d0) === 1 ? '' : 's'}`;
+}
+function desenhar() {
+  const g = $('grid'); let h = '';
+  for (let i = 0; i < E.CFG.TOTAL_CANTEIROS; i++) {
+    if (i >= S.desbloq) {
+      const prox = i === S.desbloq;
+      h += `<button class="cell lock" data-i="${i}" aria-label="Canteiro bloqueado"><span class="big">🔒</span><span style="font-size:12px">${prox ? E.custoDesbloqueio(S) + ' 🪙' : ''}</span></button>`;
+      continue;
+    }
+    const p = S.plots[i];
+    const pronto = p && p.pronto && p.t !== 'pomar';
+    const cls = ['cell', pronto || (p && p.frutas > 0) ? 'ready' : '', p && p.estragou ? 'bad' : ''].join(' ');
+    h += `<button class="${cls}" data-i="${i}" aria-label="Canteiro ${i + 1}">${svg(sprite(p))}${p && p.frutas > 0 ? '<span class="badge">🍎</span>' : ''}<span class="lbl">${rotulo(p)}</span></button>`;
+  }
+  g.innerHTML = h;
+  cabecalho();
+}
+function cabecalho() {
+  const n = E.nivelDeXp(S.xp);
+  $('st-moedas').textContent = M(S.moedas);
+  $('st-moedas').className = S.dia >= E.CFG.FERRUGEM_A_PARTIR && S.moedas > 40 ? 'rust' : '';
+  $('st-celeiro').textContent = M(S.celeiro);
+  $('st-dia').textContent = '📅 Dia ' + S.dia;
+  $('st-pat').textContent = 'Patrimônio ' + M(E.patrimonio(S));
+  $('btn-nivel').textContent = `⭐ Nv ${n}`;
+}
+function barra() {
+  const f = Math.min(1, (Date.now() - S.ultimo) / E.CFG.DIA_MS);
+  $('dia-prog').style.width = (f * 100) + '%';
+}
+
+/* ── janelas ───────────────────────────────────────────────── */
+function abrir(html) { $('sheet').innerHTML = html; $('ov-sheet').classList.add('on'); }
+function fechar() { $('ov-sheet').classList.remove('on'); }
+$('ov-sheet').addEventListener('click', e => { if (e.target.id === 'ov-sheet') fechar(); });
+
+function agir(r) { if (!r.ok) { toast(r.msg || 'Não deu certo.', 'ruim'); return false; } tratar(r.eventos || []); salvar(); desenhar(); return true; }
+
+function sheetCanteiro(i) {
+  if (i >= S.desbloq) {
+    if (i !== S.desbloq) { toast('Libere os canteiros em ordem.'); return; }
+    const c = E.custoDesbloqueio(S);
+    abrir(`<h2>Novo canteiro</h2><p class="sub">Mais terra para plantar e diversificar. Custa ${c} 🪙.</p><button class="btn" id="a-desb" ${S.moedas < c ? 'disabled' : ''}>Liberar por ${c} 🪙</button><button class="btn alt" id="a-x">Cancelar</button>`);
+    $('a-desb').onclick = () => { if (agir(E.desbloquear(S))) fechar(); };
+    $('a-x').onclick = fechar; return;
+  }
+  const p = S.plots[i];
+  if (!p) {
+    let h = `<h2>O que plantar?</h2><p class="sub">Cada planta é um tipo de investimento do mundo real.</p>`;
+    for (const k of Object.keys(E.TIPOS)) {
+      const T = E.TIPOS[k], st = k === 'pomar' ? 'pomar3' : k === 'trigo' ? 'trigo3' : 'abobora3';
+      h += `<button class="opt" data-t="${k}" ${S.moedas < T.custo ? 'disabled' : ''}>${svg(SPRITES[st])}<div><b>${T.nome}</b><em>No mundo real: ${T.real}</em><small>${T.desc}</small></div><span class="preco">${T.custo} 🪙</span></button>`;
+    }
+    h += `<button class="btn alt" id="a-x">Fechar</button>`;
+    abrir(h);
+    document.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (agir(E.plantar(S, i, b.dataset.t))) fechar(); });
+    $('a-x').onclick = fechar; return;
+  }
+  const T = E.TIPOS[p.t], falta = Math.max(0, T.dias - (S.dia - p.d0)), dif = p.val - p.inv, pct = (dif / p.inv) * 100;
+  let h = `<h2>${T.nome}</h2><p class="sub">No mundo real: ${T.real}</p><div class="info"><div><small>Investido</small><b>${M(p.inv)} 🪙</b></div><div><small>Valor agora</small><b class="${dif >= 0 ? 'up' : 'dn'}">${M(p.val)} 🪙 (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%)</b></div></div>`;
+  if (p.t === 'pomar') {
+    h += `<p class="sub">${p.pronto ? 'A árvore já está adulta e dá frutos a cada alguns dias.' : `A árvore está crescendo. Faltam ${falta} dia(s) para dar frutos.`} O valor dela sobe e desce com o mercado.</p>`;
+    if (p.frutas > 0) h += `<button class="btn" id="a-fr">🍎 Colher frutos (+${M(p.frutas)} 🪙)</button>`;
+    h += `<button class="btn red" id="a-vende">Vender a árvore por ${M(p.val)} 🪙</button>`;
+  } else if (p.pronto) {
+    const rep = T.custo;
+    h += `<p class="sub">${p.estragou ? 'Estragou… mas dá para aproveitar um pouquinho.' : 'Pronto para colher!'}</p><button class="btn" id="a-col">Colher (+${M(p.val)} 🪙)</button><button class="btn alt" id="a-rep" ${S.moedas + p.val < rep ? 'disabled' : ''}>Colher e replantar (−${rep} 🪙)</button>`;
+  } else {
+    h += `<p class="sub">Ainda crescendo. Faltam <b>${falta}</b> dia(s). Enquanto isso, esse dinheiro fica "preso": paciência faz parte de investir.</p>`;
+  }
+  h += `<button class="btn alt" id="a-x">Fechar</button>`;
+  abrir(h);
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on('a-x', fechar);
+  on('a-fr', () => { agir(E.colherFrutos(S, i)); fechar(); });
+  on('a-vende', () => { if (confirm('Vender a árvore agora?')) { agir(E.venderPomar(S, i)); fechar(); } });
+  on('a-col', () => { agir(E.colher(S, i, false)); fechar(); });
+  on('a-rep', () => { agir(E.colher(S, i, true)); fechar(); });
+}
+
+function sheetCeleiro() {
+  abrir(`<h2>🏚️ Celeiro</h2><p class="sub">Sua reserva de emergência. Não enferruja e rende 0,5% ao dia. Serve para pagar imprevistos sem precisar vender plantas.</p>
+    <div class="info"><div><small>No bolso</small><b>${M(S.moedas)} 🪙</b></div><div><small>No celeiro</small><b>${M(S.celeiro)} 🪙</b></div></div>
+    <div class="row2"><button class="btn" data-g="10">Guardar 10</button><button class="btn" data-g="all">Guardar tudo</button>
+    <button class="btn alt" data-r="10">Tirar 10</button><button class="btn alt" data-r="all">Tirar tudo</button></div>
+    <button class="btn alt" id="a-x">Fechar</button>`);
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { agir(E.guardarCeleiro(S, b.dataset.g === 'all' ? S.moedas : 10)); sheetCeleiro(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { agir(E.retirarCeleiro(S, b.dataset.r === 'all' ? S.celeiro : 10)); sheetCeleiro(); });
+  $('a-x').onclick = fechar;
+}
+
+function sheetConquistas() {
+  const n = E.nivelDeXp(S.xp), a = E.nivelDeXp(0);
+  let h = `<h2>⭐ Nível ${n} — ${E.tituloDeNivel(n)}</h2><p class="sub">Seu selo aparece no seu perfil do Los Pombitos. Patrimônio: ${M(E.patrimonio(S))} 🪙 · Dia ${S.dia}</p>`;
+  for (const [id, c] of Object.entries(E.CONQUISTAS)) h += `<div class="conq ${S.conq[id] ? '' : 'off'}"><span class="i">${c.ico}</span><div><b>${c.nome}</b><small>${c.desc}</small></div></div>`;
+  h += `<button class="btn alt" id="a-x">Fechar</button><button class="btn red" id="a-reset">Recomeçar o jogo</button>`;
+  abrir(h);
+  $('a-x').onclick = fechar;
+  $('a-reset').onclick = () => { if (confirm('Apagar a fazenda e recomeçar do zero?')) { S = E.novoJogo(); nivelAnt = 1; salvar(); fechar(); desenhar(); iniciarTutorial(); } };
+}
+
+function dicaDoSabio() {
+  const dicas = [
+    ['Quanto antes, melhor', 'Quem planta cedo e replanta o que colhe vê a fazenda crescer cada vez mais rápido.'],
+    ['Reserva primeiro', 'Antes de arriscar, guarde um pouco no celeiro. Os imprevistos sempre chegam.'],
+    ['Várias cestas', 'Misture trigo, pomar e abóbora. Um problema num canteiro não derruba a fazenda toda.'],
+    ['Paciência', 'Árvores não dão frutos de um dia para o outro. Vender cedo costuma custar caro.'],
+    ['Cuidado com a ferrugem', 'Moedas paradas no bolso perdem valor. Coloque para trabalhar ou guarde no celeiro.'],
+    ['Risco não é garantia', 'A abóbora pode render muito, mas na maioria das vezes rende menos que o trigo.'],
+  ];
+  const [t, p] = dicas[Math.floor(Math.random() * dicas.length)];
+  $('balao').innerHTML = `<div class="quem">${SABIO}<div><b>Pombo Sábio</b><small>dica rápida</small></div></div><h3>${t}</h3><p>${p}</p><button class="btn" id="ok-sabio">Valeu!</button>`;
+  $('ov-sabio').classList.add('on'); mostrando = true;
+  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; setTimeout(proxima, 100); };
+}
+
+function resumoFora(evs) {
+  if (!evs.dias || evs.dias < 2) return;
+  const c = t => evs.filter(e => e.tipo === t).length;
+  const linhas = [];
+  if (c('amadureceu')) linhas.push(`🌾 ${c('amadureceu')} planta(s) amadureceu(ram)`);
+  if (c('fruto')) linhas.push(`🍎 O pomar deu frutos ${c('fruto')}x`);
+  if (c('chuva')) linhas.push(`🌧️ ${c('chuva')} dia(s) de chuva boa`);
+  if (c('geada')) linhas.push(`❄️ ${c('geada')} geada(s)`);
+  if (c('praga')) linhas.push(`🐛 ${c('praga')} praga(s)`);
+  if (c('imprevisto')) linhas.push(`🚜 ${c('imprevisto')} imprevisto(s)`);
+  const fer = evs.filter(e => e.tipo === 'ferrugem').reduce((t, e) => t + e.v, 0);
+  if (fer > 0.5) linhas.push(`🪙 A ferrugem comeu ${M(fer)} moedas do bolso`);
+  abrir(`<h2>Enquanto você estava fora…</h2><p class="sub">Passaram-se ${evs.dias} dias de jogo${evs.cortado ? ' (o limite de tempo offline foi atingido)' : ''}.</p>${linhas.map(l => `<p style="margin-bottom:6px">${l}</p>`).join('') || '<p>Dia tranquilo na fazenda.</p>'}<button class="btn" id="a-x">Ver a fazenda</button>`);
+  $('a-x').onclick = fechar;
+}
+
+function iniciarTutorial() { licao('intro1'); licao('intro2'); }
+
+/* ── relógio ───────────────────────────────────────────────── */
+function atualizarTempo() {
+  const evs = E.avancar(S, Date.now());
+  if (evs.dias) { tratar(evs); resumoFora(evs); salvar(); desenhar(); }
+  barra();
+}
+
+/* ── início ────────────────────────────────────────────────── */
+S = carregar();
+const primeira = !S;
+if (!S) S = E.novoJogo();
+nivelAnt = E.nivelDeXp(S.xp);
+desenhar();
+$('grid').addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) sheetCanteiro(+b.dataset.i); });
+$('b-celeiro').onclick = sheetCeleiro;
+$('b-conq').onclick = sheetConquistas;
+$('btn-nivel').onclick = sheetConquistas;
+$('b-sabio').onclick = dicaDoSabio;
+$('b-dia').onclick = () => { const evs = E.passarDia(S, Date.now()); tratar(evs); salvar(); desenhar(); };
+if (primeira) iniciarTutorial(); else atualizarTempo();
+salvar();
+setInterval(atualizarTempo, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarTempo(); else salvar(); });
+window.addEventListener('pagehide', salvar);
+  </script>
+</body>
+</html>

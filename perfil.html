@@ -355,6 +355,16 @@
     const cor = corPombito();
     document.getElementById('avatar-el').style.background = cor;
     document.getElementById('p-nome').textContent     = userData.nome     || 'Pombito';
+    try {
+      const j = isOwn ? JSON.parse(localStorage.getItem('pombal_perfil') || 'null') : null;
+      if (j && j.nivel && !document.getElementById('selo-pombal')) {
+        const a = document.createElement('a');
+        a.id = 'selo-pombal'; a.href = 'pombal.html';
+        a.textContent = `🕊️ Pombal Feliz · Nv ${j.nivel} ${j.titulo} · 🏆 ${j.conquistas}/${j.total}`;
+        a.style.cssText = 'display:inline-block;margin-top:8px;padding:5px 12px;border-radius:16px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:700;text-decoration:none';
+        document.getElementById('p-nome').insertAdjacentElement('afterend', a);
+      }
+    } catch (e) {}
     document.getElementById('p-username').textContent = '@' + (userData.username || '···');
     const bio = [
       userData.musica ? '🎵 ' + userData.musica : '',
