@@ -57,6 +57,16 @@
     .msg-erro{display:block;background:var(--red-dim);color:var(--red);border:1px solid rgba(198,40,40,.25)}
     .msg-info{display:block;background:var(--gold-dim);color:#8a6d1f;border:1px solid rgba(201,150,46,.25)}
 
+    .btn-baixar{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:14px;padding:12px 14px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#6b34ad,#3d1a70);cursor:pointer;box-shadow:0 4px 18px rgba(61,26,112,.3)}
+    .btn-baixar[hidden],.aviso-app[hidden],.como-instalar[hidden]{display:none}
+    .btn-baixar .ico{font-size:28px}
+    .btn-baixar b{display:block;font-size:16px}
+    .btn-baixar small{display:block;font-size:12px;opacity:.85;line-height:1.3;margin-top:2px}
+    .como-instalar{width:100%;background:var(--blue-dim);color:var(--blue);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin:-4px 0 12px}
+    .aviso-app{width:100%;background:var(--gold-dim);color:#7a5c14;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:12px}
+    .aviso-app b{display:block;font-size:14px;margin-bottom:2px}
+    .aviso-app button{margin-top:8px;border:0;border-radius:8px;padding:8px 14px;background:#7a5c14;color:#fff;font-weight:700;font-size:13px}
+    .legal{max-width:380px;font-size:11px;color:var(--txt3);text-align:center;line-height:1.5;margin-top:16px}
     .rodape{margin-top:28px;font-size:11px;letter-spacing:2px;color:var(--txt3);opacity:.5}
   </style>
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js">
@@ -79,6 +89,18 @@
     <div class="logo logo-grande"><span>Los Pombitos</span><span class="logo-gem"></span></div>
     <p class="tagline">Simulador de investimentos</p>
 
+    <div class="aviso-app" id="aviso-app" hidden>
+      <b>Abra no navegador para entrar</b>
+      O Google não deixa entrar por dentro do WhatsApp/Instagram. Toque no menu (⋮ ou ⋯) e escolha “Abrir no navegador”, ou copie o link.
+      <button type="button" id="btn-copiar">Copiar link</button>
+    </div>
+
+    <button type="button" class="btn-baixar" id="btn-baixar" hidden>
+      <span class="ico">📲</span>
+      <span><b>Baixar o app</b><small>Instale no celular — abre mais rápido e funciona offline</small></span>
+    </button>
+    <p class="como-instalar" id="como-instalar" hidden></p>
+
     <div class="card">
       <p class="card-titulo">Bem-vindo, Pombito 🪶</p>
       <p class="card-desc">
@@ -100,6 +122,7 @@
 
     <div class="msg-feedback" id="msg-feedback"></div>
 
+    <p class="legal">Simulador educativo com dinheiro de mentirinha. Nada aqui é recomendação de investimento. Ao entrar, você usa sua conta Google apenas para identificação (nome e foto).</p>
     <p class="rodape">LOS POMBITOS · SIMULADOR DE INVESTIMENTOS</p>
   </div>
 </div>
@@ -109,5 +132,27 @@
 <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
 <script src="auth.js"></script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function () {   // pwa.js (defer) já rodou
+  var I = window.PombitosInstall || {};
+  var btn = document.getElementById('btn-baixar'), como = document.getElementById('como-instalar');
+  // Navegador embutido (WhatsApp/Instagram…): o Google bloqueia o login e não dá pra instalar
+  if (I.emApp) {
+    document.getElementById('aviso-app').hidden = false;
+    document.getElementById('btn-copiar').onclick = function () {
+      var url = location.origin + '/login.html', b = this;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { b.textContent = 'Link copiado ✓'; }, function () { prompt('Copie o link:', url); });
+    };
+    return;
+  }
+  if (I.standalone) return;                 // já está usando o app instalado
+  btn.hidden = false;
+  btn.onclick = function () {
+    if (I.nativo && I.nativo()) { I.instalar(); return; }
+    como.textContent = I.instrucoes(); como.hidden = false;
+  };
+  document.addEventListener('pombitos:instalado', function () { btn.hidden = true; como.hidden = true; });
+});
+</script>
 </body>
 </html>

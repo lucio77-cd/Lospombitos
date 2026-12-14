@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Germinando... | Los Pombitos</title>
+    <title>Bem-vindo | Los Pombitos</title>
   <!-- PWA -->
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#5b2a99">
@@ -16,104 +16,163 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <script src="/pwa.js" defer></script>
     <style>
-        .egg-container {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            text-align: center;
-            background: #fff;
-        }
-        .pixel-pigeon-anim {
-            width: 80px;
-            height: 80px;
-            background-color: #0B57D0;
-            margin-bottom: 20px;
-            animation: pulse 1.5s infinite ease-in-out;
-            clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
-        }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .status-text {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 14px;
-            color: #555;
-            padding: 0 20px;
-        }
+      :root{--blue:#5b2a99;--blue-lt:#8b5fc4;--blue-dim:#ece0fa;--bg:#f5f2fb;--txt:#170f28;--txt2:#756c86;--line:#e3d9f5;--gold:#c9962e}
+      *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+      html,body{min-height:100dvh;background:linear-gradient(180deg,#6b34ad 0,#3d1a70 38%,#f5f2fb 38.1%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--txt)}
+      .page{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:28px 18px calc(22px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto}
+      .topo{color:#fff;text-align:center;margin-bottom:18px}
+      .topo small{display:block;font-size:13px;opacity:.8;margin-bottom:2px}
+      .topo b{font-size:22px;font-weight:800}
+      .card{width:100%;flex:1;min-height:460px;background:#fff;border-radius:24px;box-shadow:0 10px 40px rgba(23,15,40,.25);padding:26px 22px 20px;display:flex;flex-direction:column;align-items:center;text-align:center}
+      .slides{flex:1;display:flex;align-items:center;width:100%}
+      .slide{display:none;width:100%;animation:entra .25s ease-out}
+      .slide.on{display:block}
+      @keyframes entra{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+      .ilu{width:92px;height:92px;margin:0 auto 14px;border-radius:50%;background:var(--blue-dim);display:grid;place-items:center;font-size:46px}
+      h1{font-size:23px;font-weight:800;color:var(--blue);margin-bottom:10px;line-height:1.2}
+      p{font-size:16px;line-height:1.5;color:var(--txt2)}
+      p b{color:var(--txt)}
+      .dest{font-size:34px;font-weight:800;color:var(--blue);margin:2px 0 8px}
+      .dots{display:flex;gap:7px;margin:14px 0}
+      .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+      .dots i.on{background:var(--blue);width:22px;border-radius:4px}
+      .acoes{width:100%;display:flex;flex-direction:column;gap:8px}
+      .btn{width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:var(--blue);color:#fff;cursor:pointer}
+      .btn:disabled{opacity:.55}
+      .btn.alt{background:var(--blue-dim);color:var(--blue)}
+      .pular{background:none;border:0;color:var(--txt2);font-size:14px;padding:6px;cursor:pointer}
+      .como{display:none;margin-top:10px;background:var(--blue-dim);color:var(--blue);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+      .legal{font-size:11px;color:var(--txt2);margin-top:10px;line-height:1.4}
+      .estado{font-size:12px;color:var(--txt2);margin-top:8px;min-height:16px}
+      .estado.erro{color:#c62828}
     </style>
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js">
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js">
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js">
-  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
+  <div class="page">
+    <div class="topo"><small>Conta criada!</small><b id="ola">Bem-vindo, Pombito 🪶</b></div>
 
-    <div class="egg-container">
-        <div class="pixel-pigeon-anim"></div>
-        <p class="status-text" id="status">Lendo seus rastros...</p>
-        <p style="font-size: 10px; color: #aaa; margin-top: 10px;">A Ordem está germinando seu perfil 8-bit.</p>
+    <div class="card">
+      <div class="slides">
+        <section class="slide on">
+          <div class="ilu">💰</div>
+          <h1>Você ganhou</h1>
+          <div class="dest">R$ 500.000</div>
+          <p>em dinheiro <b>de mentirinha</b> para treinar. Pode errar, testar e aprender, sem risco nenhum para o seu bolso.</p>
+        </section>
+        <section class="slide">
+          <div class="ilu">📈</div>
+          <h1>Invista de verdade… de mentira</h1>
+          <p>Compre e venda <b>ações, FIIs, cripto e renda fixa</b> com preços reais do mercado. Acompanhe sua carteira e veja se está ganhando ou perdendo.</p>
+        </section>
+        <section class="slide">
+          <div class="ilu">🪶</div>
+          <h1>Aprenda com a turma</h1>
+          <p>No <b>feed</b> você vê as opiniões e as operações dos outros Pombitos, posta o que pensa e acompanha quem está indo bem.</p>
+        </section>
+        <section class="slide">
+          <div class="ilu">🕊️</div>
+          <h1>Aprenda jogando</h1>
+          <p>No <b>Pombal Feliz</b>, uma fazendinha que funciona até sem internet, você descobre na prática o que é renda fixa, ações, risco, reserva e juros compostos.</p>
+        </section>
+        <section class="slide">
+          <div class="ilu">📲</div>
+          <h1>Leve no bolso</h1>
+          <p>Instale o app na tela inicial para abrir mais rápido e jogar offline.</p>
+          <div class="acoes" style="margin-top:14px">
+            <button class="btn alt" id="btn-instalar" style="display:none">📲 Baixar o app</button>
+          </div>
+          <p class="como" id="como"></p>
+          <p class="legal">Simulador educativo. Nada aqui é recomendação de investimento.</p>
+        </section>
+      </div>
+
+      <div class="dots" id="dots"></div>
+      <div class="acoes">
+        <button class="btn" id="btn-prox">Próximo</button>
+        <button class="pular" id="btn-pular">Pular</button>
+      </div>
+      <p class="estado" id="estado">Preparando seu perfil…</p>
     </div>
+  </div>
 
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage-compat.js"></script>
-    <script src="auth.js"></script>
-    <script src="germinador.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const dots = document.getElementById('dots');
+    const $ = id => document.getElementById(id);
+    let atual = 0, salvo = false, erro = false;
+    slides.forEach(() => dots.appendChild(document.createElement('i')));
 
-    <script>
-        // Função para buscar dados e iniciar a mágica
-        async function iniciarGerminacao() {
-            const status = document.getElementById('status');
-            const db = firebase.firestore();
+    function mostrar(i) {
+      atual = i;
+      slides.forEach((s, k) => s.classList.toggle('on', k === i));
+      [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+      const ultimo = i === slides.length - 1;
+      $('btn-pular').style.display = ultimo ? 'none' : '';
+      atualizarBotao();
+    }
+    function atualizarBotao() {
+      const ultimo = atual === slides.length - 1, b = $('btn-prox');
+      if (!ultimo) { b.textContent = 'Próximo'; b.disabled = false; return; }
+      b.textContent = erro ? 'Tentar de novo' : 'Começar a investir 🚀';
+      b.disabled = !salvo && !erro;
+    }
+    $('btn-prox').onclick = () => {
+      if (atual < slides.length - 1) return mostrar(atual + 1);
+      if (erro) return salvar();
+      irParaFeed();
+    };
+    $('btn-pular').onclick = () => mostrar(slides.length - 1);
 
-            // Verificamos se o usuário está logado
-            firebase.auth().onAuthStateChanged(async (user) => {
-                if (user) {
-                    try {
-                        // FIX: antes esta página só LIA o perfil e nunca marcava
-                        // perfil_completo:true — como nada mais chamava
-                        // germinarEsalvarPombito(), o usuário voltava pra cá
-                        // toda vez que tentava abrir o feed (auth.js manda de
-                        // volta perfis incompletos), gerando um loop infinito
-                        // na tela de boas-vindas. Sem formulário extra pra
-                        // preencher (avatar já é a foto do Google), é aqui
-                        // mesmo que finalizamos o cadastro.
-                        const salvou = await germinarEsalvarPombito({});
-                        if (!salvou) return; // germinarEsalvarPombito já avisa o erro
+    function irParaFeed() {
+      try { localStorage.setItem('pombitos_onboarding', '1'); } catch (e) {}
+      window.location.href = 'feed.html';
+    }
 
-                        // 1. Busca os dados já salvos (agora com perfil_completo:true)
-                        const doc = await db.collection("usuarios").doc(user.uid).get();
+    // ── Instalar o app ──
+    document.addEventListener('DOMContentLoaded', () => {
+    const I = window.PombitosInstall || {};
+    if (!I.standalone && !I.emApp) {
+      $('btn-instalar').style.display = 'block';
+      $('btn-instalar').onclick = () => {
+        if (I.nativo && I.nativo()) { I.instalar(); return; }
+        $('como').textContent = I.instrucoes(); $('como').style.display = 'block';
+      };
+      document.addEventListener('pombitos:instalado', () => { $('btn-instalar').style.display = 'none'; });
+    }
+    });
 
-                        if (doc.exists) {
-                            const dadosUsuario = doc.data();
+    // ── Cria/finaliza o perfil enquanto o usuário lê ──
+    async function salvar() {
+      erro = false; salvo = false;
+      $('estado').className = 'estado'; $('estado').textContent = 'Preparando seu perfil…';
+      atualizarBotao();
+      const ok = await germinarEsalvarPombito({});
+      if (ok) { salvo = true; $('estado').textContent = 'Perfil pronto ✓'; }
+      else { erro = true; $('estado').className = 'estado erro'; $('estado').textContent = 'Não consegui salvar o perfil. Verifique a internet.'; }
+      atualizarBotao();
+    }
 
-                            // 2. Chama a função do germinador.js passando os dados reais
-                            const sucesso = await iniciarProcessoDeArte(dadosUsuario);
-
-                            if (sucesso) {
-                                window.location.href = "feed.html";
-                            }
-                        } else {
-                            status.innerText = "Perfil não encontrado...";
-                        }
-                    } catch (error) {
-                        console.error("Erro ao buscar dados:", error);
-                        status.innerText = "Erro na conexão com a Ordem.";
-                    }
-                } else {
-                    // Se não estiver logado, volta para o início
-                    window.location.href = "login.html";
-                }
-            });
-        }
-
-        // Inicia assim que a página carregar
-        window.onload = iniciarGerminacao;
-    </script>
+    mostrar(0);
+    let iniciou = false;
+    firebase.auth().onAuthStateChanged(async user => {
+      if (!user) { window.location.href = 'login.html'; return; }
+      if (iniciou) return; iniciou = true;
+      const primeiro = (user.displayName || 'Pombito').split(' ')[0];
+      $('ola').textContent = 'Bem-vindo, ' + primeiro + ' 🪶';
+      try {
+        const snap = await firebase.firestore().collection('usuarios').doc(user.uid).get();
+        // quem já tem perfil completo não precisa ver a apresentação de novo
+        if (snap.exists && snap.data().perfil_completo === true && !/rever=1/.test(location.search)) { irParaFeed(); return; }
+      } catch (e) {}
+      salvar();
+    });
+  </script>
 </body>
 </html>

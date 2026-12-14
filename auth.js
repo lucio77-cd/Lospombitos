@@ -48,7 +48,10 @@ try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (
 
 const PAGINAS_PUBLICAS = ["index.html", "login.html", "", "/"];
 
+let entrandoComGoogle = false; // evita corrida: o fluxo de login cuida do próprio redirecionamento
+
 auth.onAuthStateChanged(async (user) => {
+  if (entrandoComGoogle) return;
   const paginaAtual = window.location.pathname.split("/").pop() || "index.html";
   try { user ? localStorage.setItem('pombitos_sessao', '1') : localStorage.removeItem('pombitos_sessao'); } catch (e) {}
   if (!user) document.documentElement.classList.remove('chk'); // sem sessão: mostra o login
@@ -125,6 +128,7 @@ async function entrarComGoogle() {
   exibirMensagem("Conectando com o Google...", "info");
 
   let user;
+  entrandoComGoogle = true;
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -133,10 +137,24 @@ async function entrarComGoogle() {
     user = resultado.user;
 
   } catch (e) {
-    setBotaoCarregando(false, "Entrar");
+    entrandoComGoogle = false;
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") {
+      setBotaoCarregando(false, "Entrar");
       exibirMensagem("Login cancelado. Tente novamente.", "info");
+    } else if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      // Navegadores que bloqueiam popup (alguns celulares): usa a tela cheia do Google
+      exibirMensagem("Abrindo o Google...", "info");
+      try { await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); return; } catch (e2) { e = e2; }
+      setBotaoCarregando(false, "Entrar");
+      exibirMensagem("Não foi possível abrir o login do Google: " + e.message, "erro");
+    } else if (e.code === "auth/network-request-failed") {
+      setBotaoCarregando(false, "Entrar");
+      exibirMensagem("Sem internet. Conecte-se e tente de novo.", "erro");
+    } else if (e.code === "auth/unauthorized-domain") {
+      setBotaoCarregando(false, "Entrar");
+      exibirMensagem("Este endereço ainda não está autorizado no login do Google. Avise o administrador.", "erro");
     } else {
+      setBotaoCarregando(false, "Entrar");
       exibirMensagem("Erro no Google: " + e.message, "erro");
     }
     return;
@@ -156,6 +174,7 @@ async function entrarComGoogle() {
 
   } catch (e) {
     console.error("Erro ao entrar:", e);
+    entrandoComGoogle = false;
     exibirMensagem(e.message || "Erro inesperado. Tente novamente.", "erro");
     setBotaoCarregando(false, "Entrar");
   }
@@ -182,8 +201,9 @@ async function finalizarCadastroPombito(user) {
       nome:               user.displayName || "Pombito",
       email:              user.email,
       foto_google:        user.photoURL || null,
-      perfil_investidor:  null,
-      perfil_completo:    false
+      perfil_investidor:  null
+      // perfil_completo NÃO é escrito aqui (ausente = incompleto): evita sobrescrever
+      // um perfil que o germinar.html já tenha completado.
     };
 
     if (docSnap.exists) {
@@ -193,6 +213,7 @@ async function finalizarCadastroPombito(user) {
       // Conta nova: capital inicial da corretora simulada
       await docRef.set({
         ...basico,
+        perfil_completo:    false,
         saldo_disponivel:   500000.00,
         saldo_investido:    0,
         patrimonio_total:   500000.00,
@@ -243,7 +264,14 @@ async function germinarEsalvarPombito(dadosFicha) {
     const atual = uSnap.exists ? uSnap.data() : {};
     const username = dadosFicha.username || atual.username || gerarUsername(user);
 
+    // Conta criada fora do fluxo do popup (ex.: login por redirect): garante o capital inicial
+    const capital = uSnap.exists ? {} : {
+      uid: user.uid, nome: user.displayName || "Pombito", email: user.email, foto_google: user.photoURL || null,
+      saldo_disponivel: 500000.00, saldo_investido: 0, patrimonio_total: 500000.00, rentabilidade_pct: 0,
+      data_adesao: firebase.firestore.FieldValue.serverTimestamp()
+    };
     await uRef.set({
+      ...capital,
       ...dadosFicha,
       username:        username,
       foto_perfil:     fotoFinal,
