@@ -31,7 +31,7 @@ const db   = firebase.firestore();
 const auth = firebase.auth();
 
 // Mantém a sessão entre aberturas do app (padrão do navegador, explícito aqui)
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (e) { console.warn('Persistência:', e); });
+try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function (e) { console.warn('Persistência:', e); }); } catch (e) { /* SDK sem suporte: usa o padrão (já é LOCAL) */ }
 
 // ----------------------------------------------------------
 // 3. VERIFICAÇÃO DE SESSÃO ATIVA
