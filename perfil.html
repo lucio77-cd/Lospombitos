@@ -231,6 +231,21 @@
 
   // Perfil de OUTRO membro: só a vitrine pública (as regras do Firestore
   // não deixam ler carteira/ordens de terceiros).
+  function pintar() {
+    // Patrimônio com cotações reais
+    const valorAtivos = posicoes.reduce((s, p) => {
+      const pr = cotacoes[p.ticker] || p.preco_medio || 0;
+      return s + (p.quantidade || 0) * pr;
+    }, 0);
+    patrimonioTotal = saldoDisp + valorAtivos;
+
+    renderHero();
+    renderStats();
+    renderTreemap();
+    renderPerf();
+    renderPosts();
+  }
+
   async function carregarPublico() {
     let pub = {};
     try {
@@ -279,6 +294,10 @@
       saldoDisp = Math.max(0, saldoRecalc);
     }
 
+    // cotações da última visita → pinta na hora; depois atualiza com as reais
+    try { Object.assign(cotacoes, JSON.parse(localStorage.getItem('pombitos_cot_'+uid) || '{}')); } catch (_) {}
+    pintar();
+
     // ── Cotações ──
     const tks = posicoes
       .filter(p => p.tipo === 'acoes' || p.tipo === 'fiis' || !p.tipo)
@@ -309,18 +328,11 @@
       cripto.forEach(p => { const v = pr[p.ticker.toLowerCase()]; if (v > 0) cotacoes[p.ticker] = v; });
     }
 
-    // Patrimônio com cotações reais
-    const valorAtivos = posicoes.reduce((s, p) => {
-      const pr = cotacoes[p.ticker] || p.preco_medio || 0;
-      return s + (p.quantidade || 0) * pr;
-    }, 0);
+    try { localStorage.setItem('pombitos_cot_'+uid, JSON.stringify(cotacoes)); } catch (_) {}
+    renderHero(); renderStats(); renderTreemap(); renderPerf();
+    const valorAtivos = posicoes.reduce((t, p) => t + (p.quantidade || 0) * (cotacoes[p.ticker] || p.preco_medio || 0), 0);
     patrimonioTotal = saldoDisp + valorAtivos;
-
-    renderHero();
-    renderStats();
-    renderTreemap();
-    renderPerf();
-    renderPosts();
+    renderHero(); renderStats(); renderTreemap(); renderPerf();
   }
 
   function escHtml(s) {

@@ -321,6 +321,41 @@
     await carregar();
   });
 
+  function pintar() {
+    // Patrimônio
+    const valorMercado = posicoes.reduce((acc, p) => {
+      const preco = cotacoes[p.ticker] || p.preco_medio || 0;
+      return acc + (p.quantidade || 0) * preco;
+    }, 0);
+
+    const patrimonioDisplay = saldoDispGlobal + valorMercado;
+    const resultado = patrimonioDisplay - CAPITAL;
+    const rentab    = (resultado / CAPITAL) * 100;
+    const isPos     = resultado >= 0;
+
+    document.getElementById('pat-total').textContent = R$(patrimonioDisplay);
+    document.getElementById('pat-disp').textContent  = R$(saldoDispGlobal);
+    document.getElementById('pat-inv').textContent   = R$(valorMercado);
+
+    const rentEl = document.getElementById('pat-rentab');
+    rentEl.textContent = pct(rentab) + ' desde o início';
+    rentEl.className   = 'pat-rentab ' + (isPos ? 'pos' : 'neg');
+
+    const banner = document.getElementById('resultado-banner');
+    banner.className     = 'resultado-banner ' + (isPos ? 'pos' : 'neg');
+    banner.style.display = 'flex';
+    document.getElementById('rb-label').textContent = isPos ? '📈 GANHO TOTAL' : '📉 PERDA TOTAL';
+    document.getElementById('rb-label').className   = 'rb-label ' + (isPos ? 'pos' : 'neg');
+    document.getElementById('rb-valor').textContent = (isPos ? '+' : '') + R$(resultado);
+    document.getElementById('rb-valor').className   = 'rb-valor ' + (isPos ? 'pos' : 'neg');
+    document.getElementById('rb-pct').textContent   = pct(rentab);
+    document.getElementById('rb-pct').className     = 'rb-pct ' + (isPos ? 'pos' : 'neg');
+
+    renderPosicoes();
+    renderGraficos();
+    renderHistorico();
+  }
+
   async function carregar() {
     try {
       const [uS, cS, ordSnap, histValSnap] = await Promise.all([
@@ -394,6 +429,10 @@
       // (ex: posições salvas como "ETHEREUM", não o símbolo "ETH"), então
       // não bate com a lista de símbolos curtos que buscarMultiplos usa
       // pra cripto. Buscamos cripto direto por MercadoAPI.buscarCripto().
+      // cotações da última visita (instantâneo); depois atualiza com as reais
+      try { Object.assign(cotacoes, JSON.parse(localStorage.getItem('pombitos_cot_'+meuUID) || '{}')); } catch (_) {}
+      pintar();
+
       const tickersAcoesFiis = posicoes
         .filter(p => p.tipo === 'acoes' || p.tipo === 'fiis' || !p.tipo)
         .map(p => p.ticker);
@@ -425,38 +464,8 @@
         });
       }
 
-      // Patrimônio
-      const valorMercado = posicoes.reduce((acc, p) => {
-        const preco = cotacoes[p.ticker] || p.preco_medio || 0;
-        return acc + (p.quantidade || 0) * preco;
-      }, 0);
-
-      const patrimonioDisplay = saldoDispGlobal + valorMercado;
-      const resultado = patrimonioDisplay - CAPITAL;
-      const rentab    = (resultado / CAPITAL) * 100;
-      const isPos     = resultado >= 0;
-
-      document.getElementById('pat-total').textContent = R$(patrimonioDisplay);
-      document.getElementById('pat-disp').textContent  = R$(saldoDispGlobal);
-      document.getElementById('pat-inv').textContent   = R$(valorMercado);
-
-      const rentEl = document.getElementById('pat-rentab');
-      rentEl.textContent = pct(rentab) + ' desde o início';
-      rentEl.className   = 'pat-rentab ' + (isPos ? 'pos' : 'neg');
-
-      const banner = document.getElementById('resultado-banner');
-      banner.className     = 'resultado-banner ' + (isPos ? 'pos' : 'neg');
-      banner.style.display = 'flex';
-      document.getElementById('rb-label').textContent = isPos ? '📈 GANHO TOTAL' : '📉 PERDA TOTAL';
-      document.getElementById('rb-label').className   = 'rb-label ' + (isPos ? 'pos' : 'neg');
-      document.getElementById('rb-valor').textContent = (isPos ? '+' : '') + R$(resultado);
-      document.getElementById('rb-valor').className   = 'rb-valor ' + (isPos ? 'pos' : 'neg');
-      document.getElementById('rb-pct').textContent   = pct(rentab);
-      document.getElementById('rb-pct').className     = 'rb-pct ' + (isPos ? 'pos' : 'neg');
-
-      renderPosicoes();
-      renderGraficos();
-      renderHistorico();
+      try { localStorage.setItem('pombitos_cot_'+meuUID, JSON.stringify(cotacoes)); } catch (_) {}
+      pintar();
 
     } catch (e) {
       console.error('carregar:', e);
