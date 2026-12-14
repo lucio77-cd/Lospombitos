@@ -216,18 +216,30 @@ const LICOES = {
   vendeu_cedo: ['Vendeu antes da hora? 🌳', 'Ações são para o longo prazo. Vendendo a árvore antes de amadurecer, você perde os frutos que ela daria e pode ficar no prejuízo.', 'Paciência costuma valer a pena.'],
   vizinhos: ['Os vizinhos ajudaram 🤝', 'Sua fazenda ficou sem nada, então os vizinhos deram uma forcinha. No jogo você sempre pode recomeçar. Na vida real é bem mais difícil, por isso vale aprender aqui!', 'Comece pequeno e com calma.'],
 };
-let fila = [], mostrando = false;
-function licao(id) {
-  if (S.vistas[id] || !LICOES[id]) return false;
-  S.vistas[id] = 1; S.xp += 5; fila.push(id); proxima(); return true;
+let mostrando = false, ultimaLicao = 0;
+const INTERVALO_LICAO = 90 * 1000;   // no máx. 1 lição a cada 90 s (não enche o saco)
+const MAX_PENDENTES = 4;
+// urgente = tutorial inicial (ignora o intervalo)
+function licao(id, urgente) {
+  if (!LICOES[id] || S.vistas[id]) return false;
+  S.pend = S.pend || [];
+  if (S.pend.some(p => p.id === id)) return false;
+  if (!urgente && S.pend.length >= MAX_PENDENTES) return false; // lição descartada: reaparece no próximo evento igual
+  S.pend.push({ id, urgente: !!urgente });
+  servirLicoes();
+  return true;
 }
-function proxima() {
-  if (mostrando || !fila.length) return;
-  mostrando = true;
-  const id = fila.shift(), [t, p, d] = LICOES[id];
-  $('balao').innerHTML = `<div class="quem">${SABIO}<div><b>Pombo Sábio</b><small>dica de investidor</small></div></div><h3>${esc(t)}</h3><p>${esc(p)}</p>${d ? `<div class="dica">💡 ${esc(d)}</div>` : ''}<button class="btn" id="ok-sabio">Entendi!</button>`;
+function servirLicoes() {
+  if (mostrando || !S.pend || !S.pend.length) return;
+  if ($('ov-sheet').classList.contains('on')) return;            // não interrompe o que você está fazendo
+  const i = S.pend.findIndex(p => p.urgente);
+  const p = i >= 0 ? S.pend.splice(i, 1)[0] : (Date.now() - ultimaLicao >= INTERVALO_LICAO ? S.pend.shift() : null);
+  if (!p) return;
+  S.vistas[p.id] = 1; S.xp += 5; if (!p.urgente) ultimaLicao = Date.now(); mostrando = true;
+  const [t, txt, d] = LICOES[p.id];
+  $('balao').innerHTML = `<div class="quem">${SABIO}<div><b>Pombo Sábio</b><small>dica de investidor</small></div></div><h3>${esc(t)}</h3><p>${esc(txt)}</p>${d ? `<div class="dica">💡 ${esc(d)}</div>` : ''}<button class="btn" id="ok-sabio">Entendi!</button>`;
   $('ov-sabio').classList.add('on');
-  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; salvar(); setTimeout(proxima, 120); };
+  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; salvar(); servirLicoes(); };
 }
 
 /* ── eventos do motor → toasts + lições ────────────────────── */
@@ -379,7 +391,7 @@ function dicaDoSabio() {
   const [t, p] = dicas[Math.floor(Math.random() * dicas.length)];
   $('balao').innerHTML = `<div class="quem">${SABIO}<div><b>Pombo Sábio</b><small>dica rápida</small></div></div><h3>${t}</h3><p>${p}</p><button class="btn" id="ok-sabio">Valeu!</button>`;
   $('ov-sabio').classList.add('on'); mostrando = true;
-  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; setTimeout(proxima, 100); };
+  $('ok-sabio').onclick = () => { $('ov-sabio').classList.remove('on'); mostrando = false; servirLicoes(); };
 }
 
 function resumoFora(evs) {
@@ -398,18 +410,20 @@ function resumoFora(evs) {
   $('a-x').onclick = fechar;
 }
 
-function iniciarTutorial() { licao('intro1'); licao('intro2'); }
+function iniciarTutorial() { licao('intro1', true); licao('intro2', true); }
 
 /* ── relógio ───────────────────────────────────────────────── */
 function atualizarTempo() {
   const evs = E.avancar(S, Date.now());
   if (evs.dias) { tratar(evs); resumoFora(evs); salvar(); desenhar(); }
   barra();
+  servirLicoes();
 }
 
 /* ── início ────────────────────────────────────────────────── */
 S = carregar();
 const primeira = !S;
+ultimaLicao = primeira ? 0 : Date.now(); // ao reentrar, espera antes da 1ª dica
 if (!S) S = E.novoJogo();
 nivelAnt = E.nivelDeXp(S.xp);
 desenhar();
