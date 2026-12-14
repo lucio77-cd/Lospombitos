@@ -18,6 +18,6 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <script>window.location.replace('login.html');</script>
+  <script>try{location.replace(localStorage.getItem('pombitos_sessao')==='1'?'feed.html':'login.html')}catch(e){location.replace('login.html')}</script>
 </body>
 </html>

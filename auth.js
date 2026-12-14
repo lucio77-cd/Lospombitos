@@ -50,6 +50,8 @@ const PAGINAS_PUBLICAS = ["index.html", "login.html", "", "/"];
 
 auth.onAuthStateChanged(async (user) => {
   const paginaAtual = window.location.pathname.split("/").pop() || "index.html";
+  try { user ? localStorage.setItem('pombitos_sessao', '1') : localStorage.removeItem('pombitos_sessao'); } catch (e) {}
+  if (!user) document.documentElement.classList.remove('chk'); // sem sessão: mostra o login
 
   if (!user) {
     // Sem sessão: redireciona para login se tentar acessar página protegida

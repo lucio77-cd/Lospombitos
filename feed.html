@@ -746,7 +746,7 @@ function initTimeline() {
 /* ── LOGOUT ── */
 async function sair() {
   if(!confirm('Sair do Ninho?')) return;
-  try{await firebase.auth().signOut();window.location.href='login.html';}
+  try{localStorage.removeItem('pombitos_sessao');await firebase.auth().signOut();window.location.href='login.html';}
   catch(e){toast('Erro ao sair.');}
 }
 
@@ -754,6 +754,7 @@ async function sair() {
 pintarCache(); // primeira pintura instantânea (antes mesmo do Firebase responder)
 
 firebase.auth().onAuthStateChanged(async user => {
+  try{ user ? localStorage.setItem('pombitos_sessao','1') : localStorage.removeItem('pombitos_sessao'); }catch(e){}
   if(!user){window.location.href='login.html';return;}
   meuUid = user.uid;
 

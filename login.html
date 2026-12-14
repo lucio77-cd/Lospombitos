@@ -63,6 +63,14 @@
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js">
   <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js">
   <link rel="stylesheet" href="/app.css">
+  <style>html.chk body{visibility:hidden}</style>
+  <script>
+    /* Sessão provável → vai direto pro feed sem piscar a tela de login.
+       (o feed confirma de verdade; se a sessão expirou, ele limpa a marca e volta) */
+    try { if (localStorage.getItem('pombitos_sessao') === '1') location.replace('feed.html'); } catch (e) {}
+    document.documentElement.classList.add('chk');
+    setTimeout(function () { document.documentElement.classList.remove('chk'); }, 3000);
+  </script>
 </head>
 <body>
 <div class="page">

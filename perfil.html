@@ -219,7 +219,7 @@
   let saldoDisp = 0, patrimonioTotal = 0;
 
   firebase.auth().onAuthStateChanged(async user => {
-    if (!user) { location.href = 'login.html'; return; }
+    if (!user) { try{localStorage.removeItem('pombitos_sessao')}catch(e){} location.href = 'login.html'; return; }
     meuUid = user.uid;
     // ?uid=<outro membro> mostra o perfil público dele; sem parâmetro, o próprio
     const q = new URLSearchParams(location.search).get('uid');

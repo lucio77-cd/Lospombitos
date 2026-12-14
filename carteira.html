@@ -314,7 +314,7 @@
   });
 
   firebase.auth().onAuthStateChanged(async user => {
-    if (!user) { location.href = 'login.html'; return; }
+    if (!user) { try{localStorage.removeItem('pombitos_sessao')}catch(e){} location.href = 'login.html'; return; }
     meuUID = user.uid;
     db = window.db || firebase.firestore();
     MercadoAPI.onPrecioFallback = async () => null;
