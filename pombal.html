@@ -108,35 +108,65 @@
     #toasts{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:200;pointer-events:none}
     .toast{background:var(--txt);color:#fff;font-size:14px;font-weight:600;padding:9px 16px;border-radius:20px;max-width:90%;text-align:center;animation:sobe .2s ease-out}
     .toast.ok{background:var(--green)}.toast.ruim{background:var(--red)}.toast.conq{background:var(--gold)}
+
+    /* ── cena isométrica ── */
+    body{background:#5aa94c;display:block;height:100dvh;overflow:hidden}
+    .jogo{position:relative;height:100dvh;max-width:520px;margin:0 auto;overflow:hidden;background:#5aa94c}
+    #cena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+    .toque{cursor:pointer}
+    .toque:active{opacity:.85}
+    .hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;z-index:10}
+    .hb{height:38px;border-radius:19px;border:2px solid #fff;background:#5b2a99;color:#fff;font-weight:800;font-size:14px;padding:0 13px;display:grid;place-items:center;text-decoration:none;box-shadow:0 2px 0 rgba(23,15,40,.3)}
+    .hb.back{width:38px;padding:0;font-size:18px;background:#3d1a70}
+    .hp{display:flex;align-items:center;gap:5px;height:34px;padding:0 12px 0 8px;border-radius:17px;background:rgba(23,15,40,.72);color:#fff;font-weight:800;font-size:15px;box-shadow:0 2px 0 rgba(23,15,40,.25)}
+    .hp i{font-style:normal;font-size:16px}
+    .hp b.rust{color:#ffd36b}
+    .hud2{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 46px);left:8px;right:8px;display:flex;align-items:center;gap:8px;z-index:10;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(23,15,40,.6)}
+    .hud2 .dia-bar{flex:1;height:7px;background:rgba(255,255,255,.45);border-radius:4px;margin:0}
+    .hud2 .dia-bar i{background:#fff}
+    .dock{position:absolute;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:10;display:flex;gap:6px;padding:6px;background:rgba(61,26,112,.92);border-radius:20px;box-shadow:0 3px 0 rgba(23,15,40,.35);max-width:none;width:auto;margin:0}
+    .dock button{flex:1;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:14px;padding:7px 2px;font-size:11px;font-weight:700;box-shadow:none}
+    .dock button:active{background:rgba(255,255,255,.28)}
+    @keyframes giro{to{transform:rotate(360deg)}}
+    .pas{animation:giro 14s linear infinite}
+    @keyframes sobe2{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .pula{animation:sobe2 1.1s ease-in-out infinite}
+    .pula2,.bob{animation:sobe2 1.4s ease-in-out infinite}
+    .bob2{animation:sobe2 3s ease-in-out infinite}
+    @keyframes vai{0%{transform:translateX(-30px)}100%{transform:translateX(400px)}}
+    .nuvem.n1{animation:vai 90s linear infinite}.nuvem.n2{animation:vai 130s linear infinite -50s}
   </style>
 </head>
 <body>
-  <header class="top">
-    <a class="back" href="feed.html" aria-label="Voltar ao feed">←</a>
-    <div class="tit">Pombal Feliz</div>
-    <button class="nivel" id="btn-nivel">Nv 1</button>
-  </header>
+  <div class="jogo">
+    <svg id="cena" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-label="Sua fazenda"></svg>
 
-  <section class="stats">
-    <div class="pill"><small>🪙 Bolso</small><b id="st-moedas">0</b></div>
-    <div class="pill"><small>🏚️ Celeiro</small><b id="st-celeiro">0</b></div>
-    <div class="pill"><small id="st-dia">📅 Dia 1</small><b id="st-pat" style="font-size:14px"></b><div class="dia-bar"><i id="dia-prog"></i></div></div>
-  </section>
+    <div class="hud">
+      <a class="hb back" href="feed.html" aria-label="Voltar ao feed">←</a>
+      <button class="hb nivel" id="btn-nivel">⭐ Nv 1</button>
+      <div class="hp"><i>🪙</i><b id="st-moedas">0</b></div>
+      <div class="hp"><i>🏚️</i><b id="st-celeiro">0</b></div>
+    </div>
+    <div class="hud2">
+      <span id="st-dia">📅 Dia 1</span>
+      <div class="dia-bar"><i id="dia-prog"></i></div>
+      <span id="st-pat"></span>
+    </div>
 
-  <main class="campo"><div class="grid" id="grid"></div></main>
-
-  <footer class="dock">
-    <button id="b-celeiro"><span>🏚️</span>Celeiro</button>
-    <button id="b-dia"><span>⏩</span>Passar o dia</button>
-    <button id="b-conq"><span>🏆</span>Conquistas</button>
-    <button id="b-sabio"><span>🕊️</span>Sábio</button>
-  </footer>
+    <footer class="dock">
+      <button id="b-celeiro"><span>🏚️</span>Celeiro</button>
+      <button id="b-dia"><span>⏩</span>Passar o dia</button>
+      <button id="b-conq"><span>🏆</span>Conquistas</button>
+      <button id="b-sabio"><span>🕊️</span>Sábio</button>
+    </footer>
+  </div>
 
   <div class="ov" id="ov-sheet"><div class="sheet" id="sheet"></div></div>
   <div class="ov sabio" id="ov-sabio"><div class="balao" id="balao"></div></div>
   <div id="toasts"></div>
 
   <script src="/pombal-engine.js"></script>
+  <script src="/pombal-cena.js"></script>
   <script>
 'use strict';
 const E = window.PombalEngine;
@@ -160,7 +190,8 @@ function salvar() {
 }
 
 /* ── arte (SVG fofo, sem imagens) ──────────────────────────── */
-const SOLO = '<ellipse cx="50" cy="84" rx="40" ry="13" fill="#9a6a47"/><ellipse cx="50" cy="80" rx="36" ry="10.5" fill="#b8825a"/>';
+const SOLO_DECOR = '<ellipse cx="50" cy="84" rx="40" ry="13" fill="#9a6a47"/><ellipse cx="50" cy="80" rx="36" ry="10.5" fill="#b8825a"/>';
+const SOLO = '';
 const ROSTO = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="-5" cy="0" r="1.9" fill="#3a2418"/><circle cx="5" cy="0" r="1.9" fill="#3a2418"/><path d="M-3 4 Q0 7.5 3 4" stroke="#3a2418" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="-9" cy="3.5" r="2.2" fill="#ff9aa8" opacity=".7"/><circle cx="9" cy="3.5" r="2.2" fill="#ff9aa8" opacity=".7"/></g>`;
 const BROTO = '<path d="M50 80 C50 72 50 66 50 62" stroke="#4aa35a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="62" rx="10" ry="5.5" fill="#6cc27a" transform="rotate(-28 42 62)"/><ellipse cx="58" cy="60" rx="10" ry="5.5" fill="#6cc27a" transform="rotate(28 58 60)"/>';
 const SPRITES = {
@@ -279,20 +310,13 @@ function rotulo(p) {
   if (p.pronto) return `🪙 ${M(p.val)}`;
   return `${Math.max(0, T.dias - (S.dia - p.d0))} dia${T.dias - (S.dia - p.d0) === 1 ? '' : 's'}`;
 }
+let cenaPronta = false;
 function desenhar() {
-  const g = $('grid'); let h = '';
-  for (let i = 0; i < E.CFG.TOTAL_CANTEIROS; i++) {
-    if (i >= S.desbloq) {
-      const prox = i === S.desbloq;
-      h += `<button class="cell lock" data-i="${i}" aria-label="Canteiro bloqueado"><span class="big">🔒</span><span style="font-size:12px">${prox ? E.custoDesbloqueio(S) + ' 🪙' : ''}</span></button>`;
-      continue;
-    }
-    const p = S.plots[i];
-    const pronto = p && p.pronto && p.t !== 'pomar';
-    const cls = ['cell', pronto || (p && p.frutas > 0) ? 'ready' : '', p && p.estragou ? 'bad' : ''].join(' ');
-    h += `<button class="${cls}" data-i="${i}" aria-label="Canteiro ${i + 1}">${svg(sprite(p))}${p && p.frutas > 0 ? '<span class="badge">🍎</span>' : ''}<span class="lbl">${rotulo(p)}</span></button>`;
+  if (!cenaPronta) {
+    $('cena').innerHTML = PombalCena.estatica() + '<g id="plots"></g>';
+    cenaPronta = true;
   }
-  g.innerHTML = h;
+  $('plots').innerHTML = PombalCena.plots(S, E, sprite, rotulo);
   cabecalho();
 }
 function cabecalho() {
@@ -303,6 +327,7 @@ function cabecalho() {
   $('st-dia').textContent = '📅 Dia ' + S.dia;
   $('st-pat').textContent = 'Patrimônio ' + M(E.patrimonio(S));
   $('btn-nivel').textContent = `⭐ Nv ${n}`;
+  const tag = $('tag-celeiro'); if (tag) tag.textContent = '🏚️ ' + M(S.celeiro);
 }
 function barra() {
   const f = Math.min(1, (Date.now() - S.ultimo) / E.CFG.DIA_MS);
@@ -329,7 +354,7 @@ function sheetCanteiro(i) {
     let h = `<h2>O que plantar?</h2><p class="sub">Cada planta é um tipo de investimento do mundo real.</p>`;
     for (const k of Object.keys(E.TIPOS)) {
       const T = E.TIPOS[k], st = k === 'pomar' ? 'pomar3' : k === 'trigo' ? 'trigo3' : 'abobora3';
-      h += `<button class="opt" data-t="${k}" ${S.moedas < T.custo ? 'disabled' : ''}>${svg(SPRITES[st])}<div><b>${T.nome}</b><em>No mundo real: ${T.real}</em><small>${T.desc}</small></div><span class="preco">${T.custo} 🪙</span></button>`;
+      h += `<button class="opt" data-t="${k}" ${S.moedas < T.custo ? 'disabled' : ''}>${svg(SOLO_DECOR + SPRITES[st])}<div><b>${T.nome}</b><em>No mundo real: ${T.real}</em><small>${T.desc}</small></div><span class="preco">${T.custo} 🪙</span></button>`;
     }
     h += `<button class="btn alt" id="a-x">Fechar</button>`;
     abrir(h);
@@ -427,7 +452,11 @@ ultimaLicao = primeira ? 0 : Date.now(); // ao reentrar, espera antes da 1ª dic
 if (!S) S = E.novoJogo();
 nivelAnt = E.nivelDeXp(S.xp);
 desenhar();
-$('grid').addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) sheetCanteiro(+b.dataset.i); });
+$('cena').addEventListener('click', e => {
+  const a = e.target.closest('[data-acao]');
+  if (a) { a.dataset.acao === 'celeiro' ? sheetCeleiro() : dicaDoSabio(); return; }
+  const g = e.target.closest('[data-i]'); if (g) sheetCanteiro(+g.dataset.i);
+});
 $('b-celeiro').onclick = sheetCeleiro;
 $('b-conq').onclick = sheetConquistas;
 $('btn-nivel').onclick = sheetConquistas;

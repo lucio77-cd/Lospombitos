@@ -14,7 +14,7 @@
 //  Ao publicar mudanças relevantes, aumente VERSAO pra renovar o cache.
 // ============================================================
 
-const VERSAO = 'pombitos-v8';
+const VERSAO = 'pombitos-v9';
 const CACHE_CASCO = `${VERSAO}-casco`;
 const CACHE_EXTERNO = `${VERSAO}-externo`;
 
@@ -36,6 +36,7 @@ const CASCO = [
   '/feed.html',
   '/pombal.html',
   '/pombal-engine.js',
+  '/pombal-cena.js',
   '/investir.html',
   '/carteira.html',
   '/perfil.html',
